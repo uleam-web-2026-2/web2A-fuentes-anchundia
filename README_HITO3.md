@@ -15,10 +15,12 @@ El código y las pruebas recibidos se conservan. Los cambios a originales están
 
 ## Arranque completo local
 
-Requisitos: Docker Desktop con contenedores Linux. Para trabajar sin Docker: Go 1.27.4, PostgreSQL 16 y las variables privadas correspondientes. El ejecutable antiguo se conserva como lanzador del corte anterior; la ampliación usa el complemento Compose nuevo.
+En Windows, abre `Iniciar Hito 3.exe` desde la raíz con Docker Desktop en modo Linux. El lanzador prepara el entorno privado si hace falta y usa los tres archivos de Compose, incluida la migración del embudo. La [guía de arranque](docs/hito3/pagos.md) incluye la compilación del lanzador para una copia recién descargada.
+
+Docker Desktop levanta PostgreSQL 16 con las variables del archivo local. Para recompilar el lanzador se usa Go 1.27.4.
 
 1. Prepara `.env.hito3` a partir de `.env.example`; conserva un archivo existente sin sobrescribirlo. Completa contraseñas distintas y el secreto JWT privado. Las variables adicionales están en `hito3.env.example`: copia solo las que necesites a tu archivo privado. Nunca subir claves reales.
-2. Revisa la migración **nueva** `Trabajo_autonomo_Lealcaf_hito2/db/hito3/001_embudo.sql`. Los comandos siguientes la aplican a la base que configures: ejecutarlos sobre datos del proyecto requiere la autorización correspondiente. Las verificaciones de Codex se hicieron en bases temporales separadas.
+2. La configuración del Hito 3 aplica `Trabajo_autonomo_Lealcaf_hito2/db/hito3/001_embudo.sql` a la base de ese proyecto. Utiliza el mismo archivo privado si ya existen volúmenes de la demostración. Las verificaciones se hicieron en bases temporales separadas.
 3. Valida y levanta los tres archivos de configuración:
 
 ```powershell

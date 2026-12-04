@@ -15,7 +15,7 @@ func RegistrarEmbudo(r *gin.Engine, s embudo.Servicio, auth *fidelizacion.Autent
 	var mu sync.Mutex
 	visitas := map[string]ventana{}
 	r.POST("/embudo/visitas", func(c *gin.Context) {
-		host, err := fidelizacion.IPDeUsuario(c.Request)
+		host, err := ipDeUsuario(c.Request)
 		if err != nil {
 			c.AbortWithStatus(400)
 			return
@@ -58,7 +58,7 @@ func RegistrarEmbudo(r *gin.Engine, s embudo.Servicio, auth *fidelizacion.Autent
 		}
 		c.JSON(201, gin.H{"visita_id": id})
 	})
-	r.POST("/embudo/asociar", auth.Middleware(), fidelizacion.SoloRol(fidelizacion.RolCliente), func(c *gin.Context) {
+	r.POST("/embudo/asociar", Autenticar(auth), SoloRol(fidelizacion.RolCliente), func(c *gin.Context) {
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1024)
 		var in struct {
 			ID string `json:"visita_id"`

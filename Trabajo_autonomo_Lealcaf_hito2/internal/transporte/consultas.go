@@ -8,7 +8,7 @@ import (
 )
 
 func RegistrarConsultas(r *gin.Engine, s *fidelizacion.Servicio, auth *fidelizacion.Autenticacion) {
-	g := r.Group("", auth.Middleware())
+	g := r.Group("", Autenticar(auth))
 	g.GET("/clientes/:id", func(c *gin.Context) {
 		id, e := strconv.ParseUint(c.Param("id"), 10, 32)
 		if e != nil || id == 0 {

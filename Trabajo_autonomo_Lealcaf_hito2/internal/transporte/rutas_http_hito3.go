@@ -10,10 +10,10 @@ import (
 
 func RegistrarREST(r *gin.Engine, servicio *fidelizacion.Servicio, auth *fidelizacion.Autenticacion, avisos *fidelizacion.Avisos, ttl time.Duration) {
 	a := &API{Servicio: servicio, Autenticacion: auth, DuracionToken: ttl}
-	r.GET("/ws", avisos.Conectar)
-	r.POST("/login", fidelizacion.LimitarLogin(), a.Login)
+	r.GET("/ws", conectarAvisos(auth, avisos))
+	r.POST("/login", LimitarLogin(), a.Login)
 	r.POST("/registro", a.RegistrarCliente)
-	g := r.Group("", auth.Middleware())
+	g := r.Group("", Autenticar(auth))
 	g.GET("/clientes/:id/puntos", a.ConsultarPuntos)
 	g.GET("/recompensas", a.ListarRecompensas)
 	g.GET("/sucursales", a.ListarSucursales)

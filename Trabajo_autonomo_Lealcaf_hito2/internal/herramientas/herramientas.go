@@ -97,7 +97,31 @@ func Nuevo(s Negocio) *mcp.Server {
 		p, e := s.PuntosPara(q)
 		return nil, Saldo{p.Saldo}, registrar("consultar_puntos", u, e)
 	})
-	mcp.AddTool(srv, &mcp.Tool{Name: "listar_recompensas", Description: "Lista recompensas activas y los puntos necesarios del catálogo de LealCafé."}, func(ctx context.Context, req *mcp.CallToolRequest, in Consulta) (*mcp.CallToolResult, Catalogo, error) {
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "listar_recompensas",
+		Description: "Lista recompensas activas y los puntos necesarios del catálogo de LealCafé.",
+		// El catálogo siempre devuelve un arreglo, también cuando está vacío.
+		OutputSchema: map[string]any{
+			"type":                 "object",
+			"required":             []string{"recompensas"},
+			"additionalProperties": false,
+			"properties": map[string]any{
+				"recompensas": map[string]any{
+					"type": "array",
+					"items": map[string]any{
+						"type":                 "object",
+						"required":             []string{"id", "nombre", "puntos_necesarios"},
+						"additionalProperties": false,
+						"properties": map[string]any{
+							"id":                map[string]any{"type": "integer", "minimum": 0},
+							"nombre":            map[string]any{"type": "string"},
+							"puntos_necesarios": map[string]any{"type": "integer"},
+						},
+					},
+				},
+			},
+		},
+	}, func(ctx context.Context, req *mcp.CallToolRequest, in Consulta) (*mcp.CallToolResult, Catalogo, error) {
 		_, u := actor(req)
 		lista, e := s.ListarRecompensas()
 		salida := Catalogo{Recompensas: []Premio{}}
@@ -144,6 +168,7 @@ func Manejador(srv *mcp.Server, tokens Tokens) http.Handler {
 		q := r.URL.Query()
 		q.Del("token")
 		r.URL.RawQuery = q.Encode()
+		r.RequestURI = r.URL.RequestURI()
 		guardia(transporte).ServeHTTP(w, r)
 	})
 }

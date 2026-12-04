@@ -3,8 +3,9 @@ package main
 import (
 	"context"
 	"errors"
-	"fidelizacion/internal/fidelizacion"
 	"fidelizacion/internal/extensiones"
+	"fidelizacion/internal/fidelizacion"
+	"fidelizacion/internal/transporte"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 	"log"
@@ -16,7 +17,7 @@ import (
 )
 
 func main() {
-	fidelizacion.ConfigurarRegistroJSON()
+	transporte.ConfigurarRegistroJSON()
 	if configuracion := os.Getenv("ENV_FILE"); configuracion != "" {
 		if err := godotenv.Load(configuracion); err != nil {
 			log.Fatal("No se pudo leer ENV_FILE")
@@ -75,10 +76,10 @@ func main() {
 	}
 	gin.SetMode(modo)
 	r := gin.New()
-	r.Use(fidelizacion.CORS())
-	r.Use(fidelizacion.OcultarTokenMCP(), fidelizacion.OcultarTokenWS(), fidelizacion.RegistroGinJSON(), gin.Recovery())
+	r.Use(transporte.CORS())
+	r.Use(transporte.OcultarTokenMCP(), transporte.OcultarTokenWS(), transporte.RegistroGinJSON(), gin.Recovery())
 	_ = r.SetTrustedProxies(nil)
-	r.Use(func(c *gin.Context) { c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20); c.Next() })
+	r.Use(transporte.LimitarCuerpo(1 << 20))
 	// El servicio y el transporte solo reciben el puerto del negocio.
 	var repo fidelizacion.Repositorio
 	switch adaptador := os.Getenv("REPOSITORY_ADAPTER"); adaptador {
@@ -96,15 +97,7 @@ func main() {
 		log.Fatal(err)
 	}
 	go servicio.EscucharResultadosPago(ctx)
-	r.GET("/salud", func(c *gin.Context) {
-		pingCtx, fin := context.WithTimeout(c.Request.Context(), 2*time.Second)
-		defer fin()
-		if err := sqlDB.PingContext(pingCtx); err != nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"estado": "sin conexión"})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{"estado": "ok"})
-	})
+	r.GET("/salud", transporte.Salud(sqlDB.PingContext))
 	// El puerto publicado por Docker debe alcanzar al servidor en su interfaz de red.
 	servidor := &http.Server{Addr: net.JoinHostPort(os.Getenv("BIND_HOST"), puerto), Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("LealCaf listo en http://localhost:%s", puerto)

@@ -37,7 +37,7 @@ func Registrar(r *gin.Engine, db *sql.DB, servicio *fidelizacion.Servicio, auth 
 	if err := (&transporte.Asistente{Ayudante: asistente.Nuevo(modelo, 4*time.Second), Negocio: servicio, Limite: limite}).Registrar(r, auth); err != nil {
 		return err
 	}
-	r.POST("/graphql", auth.Middleware(), fidelizacion.SoloRol(fidelizacion.RolAdministrador), gql)
+	r.POST("/graphql", transporte.Autenticar(auth), transporte.SoloRol(fidelizacion.RolAdministrador), gql)
 	r.Any("/mcp", gin.WrapH(herramientas.Manejador(herramientas.Nuevo(servicio), auth)))
 	transporte.RegistrarEmbudo(r, embudo.Servicio{Repo: almacen.Embudo{DB: db}}, auth)
 	transporte.RegistrarConsultas(r, servicio, auth)

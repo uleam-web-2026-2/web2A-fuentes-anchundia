@@ -29,6 +29,8 @@ var clavesPrivadas = []string{
 	"DB_PAGOS_MIGRATION_PASSWORD", "DB_PAGOS_API_PASSWORD",
 }
 
+var archivosCompose = []string{"compose.yaml", "compose.hito3.yaml", "compose.extensiones.yaml"}
+
 func main() {
 	verificar := len(os.Args) == 2 && os.Args[1] == "--verificar"
 	fmt.Println("LealCafé · Hito 3")
@@ -48,7 +50,8 @@ func ejecutar(verificar bool) error {
 		return errors.New("No pude ubicar el ejecutable.")
 	}
 	directorio := filepath.Dir(programa)
-	for _, nombre := range []string{"compose.yaml", "compose.hito3.yaml", "cliente/index.html"} {
+	archivosNecesarios := append([]string{"cliente/index.html"}, archivosCompose...)
+	for _, nombre := range archivosNecesarios {
 		if _, err := os.Stat(filepath.Join(directorio, nombre)); err != nil {
 			return fmt.Errorf("Falta %s. Abre el ejecutable desde la carpeta del Hito 3, junto a compose.yaml.", nombre)
 		}
@@ -169,7 +172,9 @@ func entornoDocker() []string {
 		clave = strings.ToUpper(clave)
 		switch {
 		case strings.HasPrefix(clave, "DB_"), strings.HasPrefix(clave, "DEMO_"), strings.HasPrefix(clave, "COMPOSE_"),
-			clave == "JWT_SECRET", clave == "PAGOS_PORT", clave == "PORT", clave == "DOCKER_HOST", clave == "DOCKER_CONTEXT":
+			strings.HasPrefix(clave, "GEMINI_"), strings.HasPrefix(clave, "GROQ_"),
+			clave == "JWT_SECRET", clave == "PAGOS_PORT", clave == "PORT", clave == "DOCKER_HOST", clave == "DOCKER_CONTEXT",
+			clave == "PROVEEDOR_IA", clave == "LIMITE_IA_POR_HORA", clave == "ORIGENES_PERMITIDOS", clave == "CABECERA_IP":
 			continue
 		}
 		entorno = append(entorno, variable)
@@ -186,7 +191,9 @@ func (p proyectoLocal) comando(ctx context.Context, argumentos ...string) *exec.
 func (p proyectoLocal) compose(ctx context.Context, operacion ...string) *exec.Cmd {
 	args := []string{
 		"--context", contextoDocker, "compose", "--project-name", nombreProyecto, "--env-file", archivoEntorno,
-		"-f", "compose.yaml", "-f", "compose.hito3.yaml",
+	}
+	for _, archivo := range archivosCompose {
+		args = append(args, "-f", archivo)
 	}
 	return p.comando(ctx, append(args, operacion...)...)
 }

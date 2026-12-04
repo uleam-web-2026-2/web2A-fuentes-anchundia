@@ -2,13 +2,8 @@ package fidelizacion
 
 import (
 	"math"
-	"net"
-	"net/http"
-	"strconv"
 	"sync"
 	"time"
-
-	"github.com/gin-gonic/gin"
 )
 
 type limiteLogin struct {
@@ -16,11 +11,6 @@ type limiteLogin struct {
 	intentos map[string][]time.Time
 	reloj    func() time.Time
 	limpieza time.Time
-}
-
-// LimitarLogin mantiene una ventana móvil por IP de conexión en este proceso.
-func LimitarLogin() gin.HandlerFunc {
-	return nuevoLimiteLogin(time.Now).middleware
 }
 
 func nuevoLimiteLogin(reloj func() time.Time) *limiteLogin {
@@ -52,23 +42,6 @@ func (l *limiteLogin) contar(ip string) (int, int) {
 	return 5 - len(l.intentos[ip]), 0
 }
 
-func (l *limiteLogin) middleware(c *gin.Context) {
-	host, _, err := net.SplitHostPort(c.Request.RemoteAddr)
-	if real := ipLoginDesdeProxy(c.Request); real != "" {
-		host, err = real, nil
-	}
-	ip := net.ParseIP(host)
-	if err != nil || ip == nil {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "IP de conexión inválida"})
-		return
-	}
-	remaining, retry := l.contar(ip.String())
-	c.Header("X-Ratelimit-Limit", "5")
-	c.Header("X-Ratelimit-Remaining", strconv.Itoa(remaining))
-	if retry > 0 {
-		c.Header("Retry-After", strconv.Itoa(retry))
-		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "demasiados intentos de inicio de sesión"})
-		return
-	}
-	c.Next()
-}
+func NuevoLimiteLogin() *limiteLogin { return nuevoLimiteLogin(time.Now) }
+
+func (l *limiteLogin) Contar(ip string) (int, int) { return l.contar(ip) }

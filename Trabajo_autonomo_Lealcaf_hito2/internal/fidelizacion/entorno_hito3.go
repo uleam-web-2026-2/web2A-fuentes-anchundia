@@ -2,17 +2,13 @@ package fidelizacion
 
 import (
 	"errors"
-	"github.com/gin-gonic/gin"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"log/slog"
 	"net"
-	"net/http"
 	"net/url"
 	"os"
 	"strings"
-	"time"
 )
 
 // ConectarEntorno conserva el arranque local y añade la URI TLS de la guía.
@@ -52,7 +48,10 @@ func conectarURLHito3(texto string) (*gorm.DB, error) {
 	return db, nil
 }
 
-func origenesFront() []string {
+// OrigenesFront se comparte entre CORS y el handshake WebSocket.
+const OrigenFront = "http://localhost:5173"
+
+func OrigenesFront() []string {
 	valor := os.Getenv("ORIGENES_PERMITIDOS")
 	if valor == "" {
 		return []string{OrigenFront}
@@ -68,32 +67,14 @@ func origenesFront() []string {
 	return salida
 }
 
-func ConfigurarRegistroJSON() { slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil))) }
-func RegistroGinJSON() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		inicio := time.Now()
-		c.Next()
-		slog.Info("http", "usuario", c.GetUint("cuenta_id"), "metodo", c.Request.Method, "ruta", c.Request.URL.Path, "ms", time.Since(inicio).Milliseconds(), "resultado", c.Writer.Status())
+// ResolverIPDeUsuario usa la cabecera de proxy solo en el modo de despliegue configurado.
+func ResolverIPDeUsuario(direccion, ipProxy string) (string, error) {
+	if os.Getenv("CABECERA_IP") == "CF-Connecting-IP" {
+		if ip := net.ParseIP(ipProxy); ip != nil {
+			return ip.String(), nil
+		}
 	}
-}
-
-func ipLoginDesdeProxy(r *http.Request) string {
-	if os.Getenv("CABECERA_IP") != "CF-Connecting-IP" {
-		return ""
-	}
-	if ip := net.ParseIP(r.Header.Get("CF-Connecting-IP")); ip != nil {
-		return ip.String()
-	}
-	return ""
-}
-
-// IPDeUsuario aplica el mismo origen fiable a cuotas públicas nuevas. Nunca
-// interpreta X-Forwarded-For aportado libremente por el cliente.
-func IPDeUsuario(r *http.Request) (string, error) {
-	if ip := ipLoginDesdeProxy(r); ip != "" {
-		return ip, nil
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	host, _, err := net.SplitHostPort(direccion)
 	if err != nil || net.ParseIP(host) == nil {
 		return "", errors.New("dirección de conexión inválida")
 	}
@@ -101,7 +82,7 @@ func IPDeUsuario(r *http.Request) (string, error) {
 }
 
 func ValidarConfiguracionPublicacion() error {
-	if len(origenesFront()) == 0 {
+	if len(OrigenesFront()) == 0 {
 		return errors.New("ORIGENES_PERMITIDOS requiere al menos un origen válido, sin rutas ni comodines")
 	}
 	if v := os.Getenv("CABECERA_IP"); v != "" && v != "CF-Connecting-IP" {

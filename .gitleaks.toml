@@ -10,18 +10,16 @@ description = "Checksums del gestor Go: datos públicos de integridad, no claves
 paths = ['''(^|[\\/])go(\.hito3)?\.sum$''']
 
 [[allowlists]]
+targetRules = ["generic-api-key"]
+condition = "AND"
 description = "Fixture explícito de autenticación recibido; no se utiliza en producción"
 paths = ['''(^|[\\/])internal[\\/]fidelizacion[\\/]fidelizacion_test\.go$''']
 regexTarget = "secret"
 regexes = ['''^secreto-solo-pruebas-de-mas-de-32-caracteres$''']
 
 [[allowlists]]
-description = "Variables de proveedor vacías del ejemplo público; no admite valores de claves"
-paths = ['''^hito3\.env\.example$''']
-regexTarget = "match"
-regexes = ['''^GEMINI_API_KEY=\r?\nGROQ_API_KEY=$''']
-
-[[allowlists]]
+targetRules = ["generic-api-key"]
+condition = "AND"
 description = "Nonce público del ejemplo de handshake WebSocket; no es una credencial"
 paths = ['''^scripts[\\/]taller13_handshake\.py$''']
 regexTarget = "secret"

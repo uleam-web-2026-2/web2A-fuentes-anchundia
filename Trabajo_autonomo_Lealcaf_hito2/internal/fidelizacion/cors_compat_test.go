@@ -1,14 +1,10 @@
 package fidelizacion
 
 import (
-	"net/http"
-
 	"github.com/gin-gonic/gin"
 	"github.com/go-chi/cors"
+	"net/http"
 )
-
-// OrigenFront se comparte entre CORS y el handshake WebSocket.
-const OrigenFront = "http://localhost:5173"
 
 // CORS adapta el middleware net/http del kit a la cadena de Gin.
 func CORS() gin.HandlerFunc {

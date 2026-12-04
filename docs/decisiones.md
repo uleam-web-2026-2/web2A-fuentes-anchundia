@@ -210,6 +210,7 @@ Gin registraría la dirección con el JWT completo. `OcultarTokenWS`, colocado a
 El rol es una instantánea al abrir la conexión. Si cambia mientras sigue abierta, esa conexión mantiene su selección anterior hasta cerrarse. Al reconectar, un token con rol anterior será rechazado por la validación contra la cuenta actual. Una futura revocación activa o revalidación periódica resolvería esa ventana; no se presenta como implementada.
 
 ## Hito 3
+
 ### 1. Cola de pagos
 
 **Qué elegimos**

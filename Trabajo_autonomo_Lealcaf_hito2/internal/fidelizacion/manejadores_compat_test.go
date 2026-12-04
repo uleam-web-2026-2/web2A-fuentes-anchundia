@@ -1,3 +1,4 @@
+// Adaptador del recorrido histórico. La API de producción se registra en transporte.
 package fidelizacion
 
 import (

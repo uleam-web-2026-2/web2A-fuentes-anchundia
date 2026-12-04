@@ -1,5 +1,14 @@
 # LealCafé
 
+## Hito 3 · Versión completa
+
+La aplicación combina el cliente web, la API de fidelización y Pagos simulados. Los servicios de desarrollo se levantan con Docker Desktop en modo Linux. En Windows, compila y abre `Iniciar Hito 3.exe` siguiendo la [guía de arranque local](docs/hito3/pagos.md). El lanzador usa los tres archivos de Compose y prepara la configuración local de la primera ejecución.
+
+- [Guía completa y pruebas del Hito 3](README_HITO3.md)
+- [Hoja del Hito 3](docs/hito3_hoja.md)
+- [Contrato OpenAPI](docs/openapi.yaml)
+- [Preparación del despliegue](docs/despliegue.md)
+
 ## Servidor de comprobación de la raíz
 
 Para ejecutar el servidor de este directorio con `go run .`, configura `DATABASE_URL` en el entorno de la terminal con la URL privada de PostgreSQL. El servidor de la raíz no carga `.env` automáticamente.

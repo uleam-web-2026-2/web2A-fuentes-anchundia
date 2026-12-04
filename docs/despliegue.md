@@ -28,13 +28,19 @@ go run . migrar
 
 Antes de esa migración deben existir lealcaf_api y lealcaf_cola. En producción no activar DEMO_DATA; el catálogo y las sucursales deben reflejar datos de negocio revisados. No publicar el saldo artificial de la semilla del taller. Crear cuentas dedicadas de demostración y configurar sus accesos privados; nunca usar cuentas personales como ejemplos.
 
-Después de la migración original, aplicar la ampliación con psql conectado por la URI del dueño de la API:
+Después de la migración original, aplicar la ampliación con psql conectado mediante la URI del dueño de la API.
 
 ```powershell
 psql -v ON_ERROR_STOP=1 -f db/hito3/aplicar.sql
 ```
 
 Configurar PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD/PGSSLMODE y channel binding según la conexión privada, o usar un mecanismo privado equivalente. No incluir la URI en capturas. aplicar.sql registra 001_embudo una sola vez y restaura sus permisos específicos si la migración original volvió a limitarlos.
+
+Con la misma conexión privada del dueño, configura `LEALCAFE_ADMIN_USUARIO` y `LEALCAFE_ADMIN_PASSWORD` solo para la preparación. Desde `Trabajo_autonomo_Lealcaf_hito2`, ejecuta el alta del administrador dedicado y del catálogo inicial. Con `DEMO_DATA` desactivado, los primeros clientes empiezan con saldo cero. Las cuentas de clientes de la demostración pueden crearse desde el registro público.
+
+```powershell
+go run ./cmd/preparar-publicacion
+```
 
 Pagos, desde pagos/:
 
@@ -69,7 +75,7 @@ Crear un Static Site conectado al repositorio. Como el cliente recibido es HTML/
 - CLOUDFLARE_ANALYTICS_TOKEN: identificador público real de Web Analytics, cuando exista.
 - NODE_VERSION: 22, conforme al ejemplo del docente.
 
-El constructor copia únicamente HTML/CSS/JS, imagen y documentación pública; nunca .env, respaldos, claves ni logs. El contrato queda en `/docs/api.html`, OpenAPI en `/docs/openapi.yaml` y el esquema en `/docs/esquema.graphql`. La configuración se prepara antes de publicar: no son secretos del proveedor IA ni variables VITE.
+El constructor genera HTML, CSS, JavaScript, la imagen y la documentación pública a partir de una lista de archivos. El contrato queda en `/docs/api.html`, OpenAPI en `/docs/openapi.yaml` y el esquema en `/docs/esquema.graphql`. El HTML lleva el mismo documento OpenAPI con el origen HTTPS de la API y sirve su visor Redoc desde el propio sitio.
 
 Configurar después ORIGENES_PERMITIDOS en la API con el origen exacto de ese sitio. Revisar que og:image abra con HTTPS y que registro enlace privacidad. La analítica debe cargarse y registrar una visita de ensayo **antes** de publicar el enlace social. No completar la tabla de conversión con ensayos técnicos.
 

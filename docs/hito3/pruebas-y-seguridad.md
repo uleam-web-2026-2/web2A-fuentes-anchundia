@@ -35,3 +35,15 @@ Gitleaks conserva excepciones limitadas para checksums públicos de go.sum y el 
 Los comandos y variables de las bases exclusivas están en [README_HITO3](../../README_HITO3.md). Ejecutar go test, go vet y govulncheck dentro de cada módulo: la raíz no incluye automáticamente los otros dos. Las pruebas PostgreSQL se omiten sin sus variables y no deben declararse verificadas en ese caso.
 
 El workflow está preparado, pero falta una ejecución real de GitHub Actions sobre el repositorio de la organización. También faltan HTTPS/WSS públicos, Claude en lenguaje natural, claves IA reales y analítica activa. Las capturas técnicas no son consentimientos, SUS, personas del público ni conversiones reales.
+
+## Revalidación del 4 de diciembre
+
+En la rama local `hito3`, compilamos la API, Pagos y el inicializador del catálogo con Go 1.27.4. Pasaron las suites de Go y el análisis estático. La prueba estructural comprueba los imports de los manejadores activos y el aislamiento del transporte HTTP respecto del paquete de negocio. La prueba del SDK de MCP comprobó que el catálogo devuelve un arreglo incluso vacío. Las pruebas de redacción comprobaron que la dirección del log excluye el JWT de WebSocket y MCP.
+
+Con bases PostgreSQL descartables comprobamos el arranque con datos sintéticos y una preparación desde una base vacía. Repetir el alta dejó el mismo administrador, tres recompensas y cero movimientos de puntos. El administrador creado pudo iniciar sesión. La comprobación del lanzador desde `System32` validó los tres archivos Compose. El recorrido de navegador se ejecutó con binarios Go y PostgreSQL locales.
+
+- [Portada móvil](capturas/movil.png). Cupón visible desde el enlace de ensayo y diseño adaptable.
+- [Pago pendiente](capturas/pago-pendiente.png) y [pago aprobado](capturas/pago-aprobado.png). Al volver Pagos, WebSocket notificó USD 4,50 y se acreditaron cuatro puntos una sola vez.
+- [Panel del administrador](capturas/administracion.png). El historial mostró los pagos aprobado y rechazado. También se probó el alta de una venta y la confirmación de un canje.
+
+Se validó el contrato local y la versión generada para publicación con un dominio de ensayo. El HTML abrió en el navegador con su visor Redoc. Se comprobó la negativa a publicar archivos ajenos al sitio estático.

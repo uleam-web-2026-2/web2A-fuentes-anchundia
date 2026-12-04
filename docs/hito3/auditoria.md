@@ -2,6 +2,8 @@
 
 Fecha de cierre documental: 4 de diciembre de 2026 (Ecuador continental).
 
+La matriz recoge la revisión de la versión compartida. La [revalidación local](pruebas-y-seguridad.md#revalidación-del-4-de-diciembre) documenta los cambios posteriores del lanzador, la arquitectura y MCP.
+
 ## Alcance y conservación
 
 Se inventariaron 89 archivos recibidos. La carpeta no contenía .git: no se inventó historial, rama ni commits. Se conserva una copia íntegra en `.hito3-auditoria/original-intacto.zip` y un manifiesto SHA-256 por archivo. La carpeta recibida se utiliza como copia de trabajo, con respaldo inmutable separado. A y B fueron autorizados expresamente; C y los ajustes posteriores explicados se aplicaron tras «RU HAZ LO QUE EL INGENIERO PIDA». Ver conservacion.md para el alcance exacto. Ninguna prueba original ni regla de negocio de Pagos se modifica. El informe de hashes final enumera exclusivamente los originales autorizados.

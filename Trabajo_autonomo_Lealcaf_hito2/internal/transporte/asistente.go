@@ -49,7 +49,7 @@ func (a *Asistente) Registrar(r *gin.Engine, auth *fidelizacion.Autenticacion) e
 	if a.Limite < 1 || a.Limite > 20 || a.Ayudante == nil || a.Negocio == nil {
 		return errors.New("configuración inválida del asistente")
 	}
-	r.POST("/recompensas/recomendar", auth.Middleware(), fidelizacion.SoloRol(fidelizacion.RolCliente), a.recomendar)
+	r.POST("/recompensas/recomendar", Autenticar(auth), SoloRol(fidelizacion.RolCliente), a.recomendar)
 	return nil
 }
 
