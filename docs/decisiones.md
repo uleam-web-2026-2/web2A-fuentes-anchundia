@@ -208,3 +208,27 @@ Gin registraría la dirección con el JWT completo. `OcultarTokenWS`, colocado a
 `Autenticacion.ValidarToken` contrasta los claims con la cuenta actual en PostgreSQL y devuelve `Identidad.Rol`. `Conectar` registra esa identidad en el canal. El servicio conoce únicamente `AvisadorNuevos.NuevoCanje(Aviso)` y emite `canje_nuevo` después de `CrearCanje`; la selección de `RolAdministrador` está en `Avisos.NuevoCanje`, fuera del caso de uso. Todos sus canales conectados reciben el evento, incluidos dos administradores distintos de la prueba `TestRetoAvisaADosAdministradoresYNingunCliente`. Ningún cliente, incluido quien creó el canje, lo recibe. El cambio de estado sigue exclusivamente por `Enviar(ClienteID, ...)`, sin notificar administradores.
 
 El rol es una instantánea al abrir la conexión. Si cambia mientras sigue abierta, esa conexión mantiene su selección anterior hasta cerrarse. Al reconectar, un token con rol anterior será rechazado por la validación contra la cuenta actual. Una futura revocación activa o revalidación periódica resolvería esa ventana; no se presenta como implementada.
+
+## Hito 3
+
+### 1. Cola de pagos
+
+**Qué elegimos**
+Una tabla PostgreSQL, `eventos_pago`, con un rol limitado a la cola para Pagos.
+
+**Qué descartamos**
+Una llamada HTTP de la API a Pagos y un broker adicional por ahora.
+
+**Por qué**
+La solicitud y el mensaje quedan guardados en una transacción de la API. Si Pagos está fuera de servicio, la API sigue recibiendo solicitudes y el trabajador las retoma al volver.
+
+### 2. Cobro una sola vez
+
+**Qué elegimos**
+`pago_id` como clave primaria en `cobros` y una transición desde pendiente protegida por transacción en la API.
+
+**Qué descartamos**
+Depender de que la cola nunca reenvíe el mismo mensaje.
+
+**Por qué**
+Un mensaje repetido recupera el resultado original. La API aplica ese resultado una sola vez y no vuelve a crear la compra ni a sumar puntos.

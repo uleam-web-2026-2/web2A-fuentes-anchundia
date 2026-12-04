@@ -1,0 +1,59 @@
+# Entorno separado del Taller 13. Se usa junto con compose.yaml.
+name: lealcaf-hito3
+
+services:
+  db:
+    environment:
+      DB_COLA_PASSWORD: ${DB_COLA_PASSWORD:?Configure DB_COLA_PASSWORD}
+    volumes:
+      - ./Trabajo_autonomo_Lealcaf_hito2/db/crear_rol_cola.sql:/docker-entrypoint-initdb.d/02-crear-rol-cola.sql:ro
+  migrar:
+    image: lealcaf:api-hito3
+  api:
+    image: lealcaf:api-hito3
+
+  db-pagos:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lealcaf_pagos_migrador
+      POSTGRES_DB: lealcaf_pagos
+      POSTGRES_PASSWORD: ${DB_PAGOS_MIGRATION_PASSWORD:?Configure DB_PAGOS_MIGRATION_PASSWORD}
+      DB_PAGOS_API_PASSWORD: ${DB_PAGOS_API_PASSWORD:?Configure DB_PAGOS_API_PASSWORD}
+    volumes:
+      - datos_pagos:/var/lib/postgresql/data
+      - ./pagos/db/crear_rol_pagos.sql:/docker-entrypoint-initdb.d/01-crear-rol-pagos.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  pagos-migrar:
+    image: lealcaf:pagos-hito3
+    build:
+      context: ./pagos
+    command: ["migrar"]
+    environment:
+      PAGOS_DATABASE_URL: postgresql://lealcaf_pagos_migrador:${DB_PAGOS_MIGRATION_PASSWORD:?Configure DB_PAGOS_MIGRATION_PASSWORD}@db-pagos:5432/lealcaf_pagos?sslmode=disable
+    depends_on:
+      db-pagos:
+        condition: service_healthy
+
+  pagos:
+    image: lealcaf:pagos-hito3
+    build:
+      context: ./pagos
+    environment:
+      PORT: "8081"
+      PAGOS_DATABASE_URL: postgresql://lealcaf_pagos:${DB_PAGOS_API_PASSWORD:?Configure DB_PAGOS_API_PASSWORD}@db-pagos:5432/lealcaf_pagos?sslmode=disable
+      COLA_DATABASE_URL: postgresql://lealcaf_cola:${DB_COLA_PASSWORD:?Configure DB_COLA_PASSWORD}@db:5432/${DB_NAME:-lealcaf_taller12}?sslmode=disable
+    ports:
+      - "127.0.0.1:${PAGOS_PORT:-8081}:8081"
+    depends_on:
+      pagos-migrar:
+        condition: service_completed_successfully
+      migrar:
+        condition: service_completed_successfully
+
+volumes:
+  datos_pagos:

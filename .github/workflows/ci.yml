@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, taller10, taller11, taller12, taller13]
+    branches: [main, taller10, taller11, taller12, taller13, hito3]
   pull_request:
 
 jobs:
@@ -17,6 +17,7 @@ jobs:
           cache-dependency-path: |
             go.sum
             Trabajo_autonomo_Lealcaf_hito2/go.sum
+            pagos/go.sum
 
       - name: Verificación y pruebas del Hito 1
         run: |
@@ -32,3 +33,18 @@ jobs:
         run: |
           go -C Trabajo_autonomo_Lealcaf_hito2 vet ./...
           go -C Trabajo_autonomo_Lealcaf_hito2 test ./...
+
+      - name: Pruebas del microservicio de pagos
+        run: |
+          go -C pagos vet ./...
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          container="$(POSTGRES_PASSWORD="$password" docker run -d --rm -e POSTGRES_PASSWORD -e POSTGRES_DB=pagos_ci -p 127.0.0.1::5432 postgres:16)"
+          trap 'docker stop "$container" >/dev/null' EXIT
+          for intento in $(seq 1 30); do
+            docker exec "$container" pg_isready -h 127.0.0.1 -U postgres -d pagos_ci && break
+            sleep 1
+          done
+          docker exec "$container" pg_isready -h 127.0.0.1 -U postgres -d pagos_ci
+          direccion="$(docker port "$container" 5432/tcp)"
+          PAGOS_TEST_DATABASE_URL="postgresql://postgres:$password@$direccion/pagos_ci?sslmode=disable" go -C pagos test -count=1 ./...
