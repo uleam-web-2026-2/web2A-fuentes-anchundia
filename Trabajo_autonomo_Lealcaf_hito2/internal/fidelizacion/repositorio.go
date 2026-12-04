@@ -1,5 +1,7 @@
 package fidelizacion
 
+import "context"
+
 // Repositorio declara lo que usa el servicio, sin depender de una base concreta.
 type Repositorio interface {
 	Cliente(id uint, bloquear bool) (Cliente, error)
@@ -10,12 +12,25 @@ type Repositorio interface {
 	RecompensasActivas() ([]Recompensa, error)
 	ExisteFactura(numero string) (bool, error)
 	CrearCompra(compra *Compra) error
+	GuardarSolicitudPago(ctx context.Context, solicitud SolicitudPago, evento EventoPagoSolicitado) (SolicitudPago, error)
+	BuscarSolicitudPago(ctx context.Context, pagoID string) (SolicitudPago, error)
+	ListarSolicitudesPago(ctx context.Context) ([]SolicitudPago, error)
+	ConsumirResultadoPago(ctx context.Context, aplicar func(TransaccionResultadoPago, ResultadoPago) error) (bool, error)
 	CrearMovimiento(movimiento *MovimientoPuntos) error
 	CrearCanje(canje *Canje) error
 	Canjes(estado string) ([]Canje, error)
 	Canje(id uint, bloquear bool) (Canje, error)
 	CambiarEstadoCanje(id uint, desde, hasta string) error
 	EnTransaccion(operacion func(RepositorioTransaccion) error) error
+}
+
+// TransaccionResultadoPago reúne las escrituras que confirman un resultado.
+type TransaccionResultadoPago interface {
+	Cliente(id uint, bloquear bool) (Cliente, error)
+	BloquearSolicitudPago(pagoID string) (SolicitudPago, error)
+	CrearCompra(compra *Compra) error
+	CrearMovimiento(movimiento *MovimientoPuntos) error
+	GuardarResultadoPago(solicitud SolicitudPago) error
 }
 
 // RepositorioTransaccion limita el callback a las operaciones de los dos casos

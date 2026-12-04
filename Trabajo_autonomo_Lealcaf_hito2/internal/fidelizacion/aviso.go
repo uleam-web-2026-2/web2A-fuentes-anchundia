@@ -3,7 +3,8 @@ package fidelizacion
 // Aviso es un hecho confirmado del negocio; no contiene credenciales.
 type Aviso struct {
 	Tipo   string `json:"tipo"`
-	ID     uint   `json:"id"`
+	ID     uint   `json:"id,omitempty"`
+	PagoID string `json:"pago_id,omitempty"`
 	Estado string `json:"estado,omitempty"`
 }
 

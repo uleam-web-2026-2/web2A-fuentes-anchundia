@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fidelizacion/internal/fidelizacion"
 	"github.com/gin-gonic/gin"
@@ -86,7 +87,19 @@ func main() {
 	default:
 		log.Fatal("REPOSITORY_ADAPTER debe ser sqlc o gorm")
 	}
-	fidelizacion.ConfigurarRutasConRepositorio(r, repo, auth)
+	ctx, cancelar := context.WithCancel(context.Background())
+	defer cancelar()
+	servicio := fidelizacion.ConfigurarRutasConRepositorio(r, repo, auth)
+	go servicio.EscucharResultadosPago(ctx)
+	r.GET("/salud", func(c *gin.Context) {
+		pingCtx, fin := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer fin()
+		if err := sqlDB.PingContext(pingCtx); err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"estado": "sin conexión"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"estado": "ok"})
+	})
 	// El puerto publicado por Docker debe alcanzar al servidor en su interfaz de red.
 	servidor := &http.Server{Addr: net.JoinHostPort(os.Getenv("BIND_HOST"), puerto), Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("LealCaf listo en http://localhost:%s", puerto)

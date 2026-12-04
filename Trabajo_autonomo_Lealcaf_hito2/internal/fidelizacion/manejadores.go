@@ -32,7 +32,7 @@ func responderError(c *gin.Context, err error) {
 		codigo = http.StatusForbidden
 	case errors.Is(err, ErrNoEncontrado):
 		codigo = http.StatusNotFound
-	case errors.Is(err, ErrFacturaDuplicada):
+	case errors.Is(err, ErrFacturaDuplicada), errors.Is(err, ErrSolicitudPagoEnConflicto):
 		codigo = http.StatusConflict
 	case errors.Is(err, ErrTransicionProhibida), errors.Is(err, ErrPuntosInsuficientes), errors.Is(err, ErrSucursalInactiva), errors.Is(err, ErrClienteInactivo):
 		codigo = http.StatusUnprocessableEntity

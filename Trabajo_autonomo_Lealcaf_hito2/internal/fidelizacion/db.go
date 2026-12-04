@@ -99,7 +99,7 @@ func migrarDentro(tx *gorm.DB) error {
 		return err
 	}
 	// SucursalID tiene default:1: los registros anteriores se atribuyen al local principal.
-	if err := tx.AutoMigrate(&Cliente{}, &Compra{}, &Recompensa{}, &Canje{}, &MovimientoPuntos{}, &Cuenta{}); err != nil {
+	if err := tx.AutoMigrate(&Cliente{}, &Compra{}, &Recompensa{}, &Canje{}, &MovimientoPuntos{}, &Cuenta{}, &SolicitudPago{}, &MensajeColaPago{}); err != nil {
 		return err
 	}
 	return sincronizarSecuencias(tx)

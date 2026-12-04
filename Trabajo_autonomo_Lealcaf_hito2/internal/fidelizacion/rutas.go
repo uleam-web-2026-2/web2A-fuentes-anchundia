@@ -11,7 +11,7 @@ func ConfigurarRutas(r *gin.Engine, db *gorm.DB, auth *Autenticacion) {
 }
 
 // ConfigurarRutasConRepositorio conecta las rutas con el repositorio del servicio.
-func ConfigurarRutasConRepositorio(r *gin.Engine, repo Repositorio, auth *Autenticacion) {
+func ConfigurarRutasConRepositorio(r *gin.Engine, repo Repositorio, auth *Autenticacion) *Servicio {
 	avisos := NuevosAvisos(auth)
 	servicio := &Servicio{Repo: repo}
 	servicio.AvisarCon(avisos)
@@ -23,8 +23,12 @@ func ConfigurarRutasConRepositorio(r *gin.Engine, repo Repositorio, auth *Autent
 	g.GET("/clientes/:id/puntos", a.ConsultarPuntos)
 	g.GET("/recompensas", a.ListarRecompensas)
 	g.POST("/compras", SoloRol(RolAdministrador), a.RegistrarCompra)
+	g.POST("/compras/solicitudes", SoloRol(RolCliente), a.SolicitarPagoCompra)
+	g.GET("/compras/solicitudes", SoloRol(RolAdministrador), a.ListarSolicitudesPago)
+	g.GET("/compras/solicitudes/:id", a.ObtenerSolicitudPago)
 	g.POST("/canjes", SoloRol(RolCliente), a.SolicitarCanje)
 	g.GET("/canjes", SoloRol(RolAdministrador), a.ListarCanjes)
 	g.GET("/canjes/:id", a.ObtenerCanje)
 	g.PATCH("/canjes/:id/estado", SoloRol(RolAdministrador), a.ActualizarEstadoCanje)
+	return servicio
 }
