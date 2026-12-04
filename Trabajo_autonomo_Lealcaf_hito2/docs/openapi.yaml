@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "LealCaf · API de fidelización",
-    "version": "2.1.0",
-    "description": "Semana 10: API de LealCaf con DTO separados del dominio y adaptadores GORM/sqlc intercambiables. Seis entidades de negocio y Cuenta para autenticación. Los puntos se comparten entre sucursales de la misma cafetería. Las operaciones con (plan) todavía no están implementadas. Los IDs de ejemplos son ilustrativos; Bruno obtiene los IDs reales al preparar.",
+    "version": "3.0.0",
+    "description": "Hito 3 de LealCafé. La API sirve al cliente web y procesa pagos simulados de forma asíncrona. Los puntos se comparten entre sucursales de la misma cafetería. Las operaciones con (plan) todavía no están implementadas. Los IDs de ejemplos son ilustrativos; Bruno obtiene los IDs reales al preparar.",
     "contact": {
       "name": "Fuentes Cedeño José Miguel · Anchundia Anchundia Luis Antonio",
       "url": "https://github.com/uleam-web-2026-2/web2A-fuentes-anchundia"
@@ -21,8 +21,12 @@
   ],
   "tags": [
     {
+      "name": "Sistema",
+      "description": "Estado del servidor."
+    },
+    {
       "name": "Autenticación",
-      "description": "Inicio de sesión de las cuentas de prueba."
+      "description": "Registro de clientes e inicio de sesión."
     },
     {
       "name": "Puntos",
@@ -34,7 +38,7 @@
     },
     {
       "name": "Compras",
-      "description": "Compras registradas por el administrador."
+      "description": "Compras de fidelización y solicitudes de pago simulado."
     },
     {
       "name": "Canjes",
@@ -42,7 +46,7 @@
     },
     {
       "name": "Sucursales",
-      "description": "Sucursales del mismo comercio; endpoints futuros."
+      "description": "Sucursales del mismo comercio."
     },
     {
       "name": "Clientes",
@@ -55,6 +59,63 @@
     }
   ],
   "paths": {
+    "/salud": {
+      "get": {
+        "operationId": "saludAPI",
+        "summary": "Comprobar el estado de la API",
+        "tags": [
+          "Sistema"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "La API y su base están disponibles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "estado"
+                  ],
+                  "properties": {
+                    "estado": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "estado": "ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Petición HTTP mal formada, rechazada por el servidor antes de ejecutar la ruta."
+          },
+          "503": {
+            "description": "La API no pudo consultar su base.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "estado"
+                  ],
+                  "properties": {
+                    "estado": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "estado": "sin conexión"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/login": {
       "post": {
         "tags": [
@@ -62,7 +123,7 @@
         ],
         "operationId": "iniciarSesion",
         "summary": "Iniciar sesión",
-        "description": "Pública. Verifica usuario y contraseña de la cuenta; devuelve un JWT de una hora. No existe registro ni CRUD de cuentas. La cuenta cliente demo está asociada a un cliente dedicado cuyo ID puede ser distinto de 1.",
+        "description": "Pública. Verifica usuario y contraseña de la cuenta; devuelve un JWT de una hora. Los clientes registrados usan su correo como usuario. La cuenta cliente demo está asociada a un cliente dedicado cuyo ID puede ser distinto de 1.",
         "responses": {
           "200": {
             "description": "Operación completada.",
@@ -95,6 +156,64 @@
           }
         },
         "security": []
+      }
+    },
+    "/registro": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "operationId": "registrarCliente",
+        "summary": "Crear una cuenta de cliente",
+        "description": "Operación pública. Usa el correo como usuario. El origen opcional es una etiqueta de campaña y acepta_contacto es una elección voluntaria.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistroSolicitud"
+              },
+              "example": {
+                "nombre": "Cliente de prueba",
+                "correo": "cliente@example.com",
+                "password": "clave-de-muestra",
+                "origen": "prueba",
+                "acepta_contacto": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Cuenta de cliente creada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "cliente_id"
+                  ],
+                  "properties": {
+                    "cliente_id": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
       }
     },
     "/clientes/{id}/puntos": {
@@ -227,6 +346,185 @@
                 "$ref": "#/components/schemas/CompraSolicitud"
               }
             }
+          }
+        }
+      }
+    },
+    "/compras/solicitudes": {
+      "get": {
+        "tags": [
+          "Compras"
+        ],
+        "operationId": "listarSolicitudesPago",
+        "summary": "Listar las solicitudes de pago recientes",
+        "description": "Solo administradores. Devuelve las 50 solicitudes más recientes como máximo.",
+        "responses": {
+          "200": {
+            "description": "Solicitudes ordenadas desde la más reciente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "solicitudes"
+                  ],
+                  "properties": {
+                    "solicitudes": {
+                      "type": "array",
+                      "maxItems": 50,
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/SolicitudPagoRespuesta"
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "cliente_id",
+                              "fecha"
+                            ],
+                            "properties": {
+                              "cliente_id": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "fecha": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Compras"
+        ],
+        "operationId": "solicitarPagoCompra",
+        "summary": "Solicitar un pago simulado",
+        "description": "Solo cliente autenticado. Guarda la compra pendiente y el mensaje en una transacción. El mismo solicitud_id con los mismos datos recupera el pago existente si el cliente y la sucursal siguen activos. El importe bruto lo calcula el servidor; aún no se acredita saldo.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudPagoPeticion"
+              },
+              "example": {
+                "solicitud_id": "compra-001",
+                "sucursal_id": 1,
+                "producto": "combo_cafe_pastel",
+                "cupon": "BIENVENIDA10",
+                "tarjeta_prueba": "4242424242424242"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Solicitud registrada, pendiente de que Pagos la procese.",
+            "headers": {
+              "Location": {
+                "description": "Ruta para consultar el pago.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolicitudPagoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/compras/solicitudes/{id}": {
+      "get": {
+        "tags": [
+          "Compras"
+        ],
+        "operationId": "consultarSolicitudPago",
+        "summary": "Consultar una solicitud de pago",
+        "description": "Disponible para quien hizo la compra y para administradores.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Identificador pago_id devuelto al solicitar el pago.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estado de la solicitud.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolicitudPagoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
@@ -447,12 +745,12 @@
         "tags": [
           "Sucursales"
         ],
-        "operationId": "listarSucursalesPlan",
-        "summary": "Listar sucursales (plan)",
-        "description": "Operación futura; no está registrada en el servidor del Hito 2. Se prevé acceso para cliente y administrador autenticados.",
+        "operationId": "listarSucursales",
+        "summary": "Listar sucursales activas",
+        "description": "Disponible para clientes y administradores con sesión. Identificadores en orden ascendente.",
         "responses": {
           "200": {
-            "description": "Operación completada.",
+            "description": "Sucursales disponibles para elegir.",
             "content": {
               "application/json": {
                 "schema": {
@@ -463,9 +761,6 @@
           },
           "401": {
             "$ref": "#/components/responses/Error401"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error403"
           },
           "500": {
             "$ref": "#/components/responses/Error500"
@@ -584,6 +879,144 @@
       }
     },
     "schemas": {
+      "RegistroSolicitud": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "correo",
+          "password"
+        ],
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "correo": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 100,
+            "description": "Hasta 100 bytes."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "writeOnly": true,
+            "description": "Máximo 72 bytes UTF-8."
+          },
+          "origen": {
+            "type": "string",
+            "enum": [
+              "",
+              "tiktok",
+              "instagram",
+              "facebook",
+              "linkedin",
+              "prueba"
+            ]
+          },
+          "acepta_contacto": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "SolicitudPagoPeticion": {
+        "type": "object",
+        "required": [
+          "solicitud_id",
+          "sucursal_id",
+          "producto",
+          "tarjeta_prueba"
+        ],
+        "properties": {
+          "solicitud_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "Referencia que genera el cliente y reutiliza al reenviar la misma solicitud."
+          },
+          "sucursal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "producto": {
+            "type": "string",
+            "enum": [
+              "combo_cafe_pastel"
+            ]
+          },
+          "cupon": {
+            "type": "string",
+            "description": "Código opcional del cupón, de hasta 32 caracteres después de quitar espacios al inicio y al final."
+          },
+          "tarjeta_prueba": {
+            "type": "string",
+            "pattern": "^(4242 ?4242 ?4242 ?4242|4000 ?0000 ?0000 ?0002)$",
+            "description": "Solo se aceptan las dos tarjetas simuladas del taller."
+          }
+        }
+      },
+      "SolicitudPagoRespuesta": {
+        "type": "object",
+        "required": [
+          "pago_id",
+          "estado",
+          "producto",
+          "sucursal_id",
+          "monto_centavos",
+          "moneda"
+        ],
+        "properties": {
+          "pago_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "pagada",
+              "rechazada"
+            ]
+          },
+          "producto": {
+            "type": "string",
+            "enum": [
+              "combo_cafe_pastel"
+            ]
+          },
+          "sucursal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "monto_centavos": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Precio bruto en centavos, antes de que Pagos aplique el cupón."
+          },
+          "moneda": {
+            "type": "string",
+            "enum": [
+              "USD"
+            ]
+          },
+          "compra_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Identificador de la compra cuando el pago se aprueba."
+          },
+          "monto_pagado_centavos": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Importe final con cupón después de la aprobación."
+          },
+          "motivo_codigo": {
+            "type": "string",
+            "description": "Motivo del rechazo, si corresponde."
+          }
+        }
+      },
       "Error": {
         "type": "object",
         "properties": {
@@ -1090,7 +1523,12 @@
           "sucursales": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Sucursal"
+              "type": "object",
+              "required": ["id", "nombre"],
+              "properties": {
+                "id": {"type": "integer", "minimum": 1},
+                "nombre": {"type": "string"}
+              }
             }
           }
         },

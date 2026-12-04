@@ -12,6 +12,16 @@ services:
   api:
     image: lealcaf:api-hito3
 
+  cliente:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:5173:80"
+    volumes:
+      - ./cliente:/usr/share/nginx/html:ro
+    depends_on:
+      api:
+        condition: service_started
+
   db-pagos:
     image: postgres:16
     environment:

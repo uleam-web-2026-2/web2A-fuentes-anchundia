@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Pide tu combo de café con pastel en LealCafé y gana puntos para tu próxima visita.">
+  <meta name="lealcafe-api" content="">
+  <meta property="og:title" content="LealCafé | Café y recompensas">
+  <meta property="og:description" content="Disfruta un café con pastel y canjea los puntos que ganas con cada compra aprobada.">
+  <meta property="og:image" content="/assets/lealcafe.jpg">
+  <meta property="og:image:alt" content="Café con leche y pastel servido en LealCafé">
+  <title>LealCafé | Café y recompensas</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="salto" href="#principal">Ir al contenido</a>
+  <header class="barra-superior">
+    <div class="contenedor barra-interior">
+      <a class="marca" href="./" aria-label="LealCafé, inicio">LealCafé<span>.</span></a>
+      <nav class="barra-acciones" aria-label="Cuenta">
+        <span id="rol-sesion" class="rol" hidden></span>
+        <button type="button" id="muestra-login" class="boton boton-simple">Iniciar sesión</button>
+        <button type="button" id="muestra-registro" class="boton boton-oscuro">Crear cuenta</button>
+        <button type="button" id="cerrar-sesion" class="boton boton-simple" hidden>Cerrar sesión</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="principal" class="contenedor">
+    <section class="portada" id="portada" aria-labelledby="titulo-portada">
+      <div class="portada-contenido">
+        <p class="sobrelinea">Café y recompensas</p>
+        <h1 id="titulo-portada">Un café, un pastel y puntos para volver</h1>
+        <p>Gana puntos con cada compra aprobada y canjéalos por recompensas de LealCafé.</p>
+        <div class="portada-acciones">
+          <button class="boton boton-claro" type="button" id="empezar-compra">Pedir mi combo</button>
+          <span class="precio-portada">USD 5,00</span>
+        </div>
+      </div>
+      <img class="portada-imagen" src="assets/lealcafe.jpg" alt="Café con leche y una porción de pastel junto a la taza" width="1200" height="800" fetchpriority="high">
+    </section>
+
+    <section class="promocion" id="promocion" aria-label="Cupón de bienvenida">
+      <div>
+        <p class="sobrelinea">Cupón de bienvenida</p>
+        <p><strong>10 % de descuento</strong> en el combo de café con pastel.</p>
+      </div>
+      <button class="boton boton-cupon" type="button" data-cupon="BIENVENIDA10">Usar BIENVENIDA10</button>
+    </section>
+
+    <section id="cuenta" class="cuenta" aria-labelledby="titulo-cuenta">
+      <div class="cuenta-intro">
+        <p class="sobrelinea">Tu cuenta LealCafé</p>
+        <h2 id="titulo-cuenta" tabindex="-1">Iniciar sesión</h2>
+        <p id="detalle-cuenta">Consulta tus puntos, pide el combo o solicita un canje.</p>
+      </div>
+      <div class="tarjeta cuenta-tarjeta">
+        <p class="mensaje" id="cuenta-mensaje" role="status" aria-live="polite" hidden></p>
+        <form id="form-login" class="formulario">
+          <label>Correo o usuario <input name="usuario" autocomplete="username" maxlength="100" required></label>
+          <label>Contraseña <input name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
+          <button class="boton boton-oscuro" type="submit">Entrar</button>
+        </form>
+        <form id="form-registro" class="formulario" hidden>
+          <label>Nombre <input name="nombre" autocomplete="name" maxlength="100" required></label>
+          <label>Correo electrónico <input name="correo" type="email" autocomplete="email" maxlength="100" required></label>
+          <label>Contraseña <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="clave-ayuda"></label>
+          <p class="ayuda" id="clave-ayuda">Usa al menos 8 caracteres.</p>
+          <label class="consentimiento"><input name="acepta_contacto" type="checkbox"> Acepto que LealCafé me contacte por correo. (Opcional)</label>
+          <a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a>
+          <button class="boton boton-oscuro" type="submit">Crear mi cuenta</button>
+        </form>
+      </div>
+    </section>
+
+    <noscript><p class="mensaje error">Activa JavaScript para iniciar sesión y solicitar una compra.</p></noscript>
+
+    <section id="panel-cliente" class="panel" aria-labelledby="titulo-cliente" hidden>
+      <div class="encabezado-panel">
+        <div>
+          <p class="sobrelinea">Mi cuenta</p>
+          <h1 id="titulo-cliente" tabindex="-1">Compra y gana puntos</h1>
+        </div>
+        <div class="saldo">
+          <strong id="saldo-puntos">—</strong><span> puntos disponibles</span>
+        </div>
+      </div>
+      <div class="columnas">
+        <article class="tarjeta" id="compra" aria-labelledby="titulo-compra">
+          <p class="sobrelinea">Tu pedido</p>
+          <h2 id="titulo-compra" tabindex="-1">Café con pastel</h2>
+          <p class="precio">USD 5,00</p>
+          <form id="form-compra" class="formulario">
+            <fieldset id="campos-compra" class="formulario">
+              <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
+              <label>Cupón <input name="cupon" placeholder="BIENVENIDA10" autocomplete="off" maxlength="32" autocapitalize="characters"></label>
+              <label>Medio de prueba
+                <select name="tarjeta_prueba" aria-describedby="ayuda-prueba" required>
+                  <option value="4242424242424242">Tarjeta de prueba aprobada</option>
+                  <option value="4000000000000002">Tarjeta de prueba rechazada</option>
+                </select>
+              </label>
+              <p class="ayuda" id="ayuda-prueba">Pago simulado. Usa uno de los medios de prueba del selector.</p>
+            </fieldset>
+            <p class="total"><span>Total estimado</span><strong id="total-compra">USD 5,00</strong></p>
+            <button class="boton boton-oscuro" id="solicitar-pago" type="submit">Solicitar pago</button>
+          </form>
+          <p id="compra-mensaje" class="mensaje" role="status" hidden></p>
+          <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
+          <div id="pago-actual" class="pago-estado" role="status" aria-live="polite">
+            <p class="ayuda">Aún no tienes un pago en esta sesión.</p>
+          </div>
+          <button type="button" id="consultar-pago" class="boton boton-borde" hidden>Actualizar estado del pago</button>
+        </article>
+
+        <article class="tarjeta" aria-labelledby="titulo-puntos">
+          <div class="encabezado-tarjeta"><h2 id="titulo-puntos">Mis puntos</h2><button id="actualizar-puntos" class="boton boton-borde" type="button">Actualizar</button></div>
+          <div id="movimientos" class="contenido-lista" aria-live="polite"></div>
+        </article>
+
+        <article class="tarjeta" aria-labelledby="titulo-recompensas">
+          <h2 id="titulo-recompensas">Recompensas</h2>
+          <form id="form-canje" class="formulario">
+            <label>Sucursal para el canje <select name="sucursal_id" data-sucursales required></select></label>
+            <div id="recompensas" class="contenido-lista" aria-live="polite"></div>
+          </form>
+          <p id="canje-mensaje" class="mensaje" role="status" hidden></p>
+          <button class="boton boton-borde" id="actualizar-recompensas" type="button">Actualizar recompensas</button>
+          <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
+        </article>
+
+        <article class="tarjeta" aria-labelledby="titulo-canje-propio">
+          <h2 id="titulo-canje-propio">Consultar mi canje</h2>
+          <form id="form-consulta-canje" class="formulario">
+            <label>Número de canje <input name="id" type="number" step="1" min="1" required></label>
+            <button class="boton boton-borde" type="submit">Consultar canje</button>
+          </form>
+          <div id="canje-propio" class="contenido-lista" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="panel-admin" class="panel" aria-labelledby="titulo-admin" hidden>
+      <div class="encabezado-panel">
+        <div>
+          <p class="sobrelinea">Administración</p>
+          <h1 id="titulo-admin" tabindex="-1">Panel del local</h1>
+        </div>
+        <button id="actualizar-admin" class="boton boton-borde" type="button">Actualizar pagos y canjes</button>
+      </div>
+      <div class="columnas">
+        <article class="tarjeta" aria-labelledby="titulo-admin-pagos">
+          <h2 id="titulo-admin-pagos">Pagos de prueba recientes</h2>
+          <div id="admin-pagos" class="contenido-lista" aria-live="polite"></div>
+        </article>
+        <article class="tarjeta" aria-labelledby="titulo-admin-canjes">
+          <h2 id="titulo-admin-canjes">Canjes en sucursal</h2>
+          <label class="filtro">Filtrar por estado
+            <select id="filtro-canjes">
+              <option value="">Todos</option>
+              <option value="solicitado">Solicitado</option>
+              <option value="confirmado">Confirmado</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+          </label>
+          <p id="admin-canje-mensaje" class="mensaje" role="status" hidden></p>
+          <div id="admin-canjes" class="contenido-lista" aria-live="polite"></div>
+        </article>
+        <article class="tarjeta" aria-labelledby="titulo-venta">
+          <h2 id="titulo-venta">Registrar venta de mostrador</h2>
+          <form id="form-venta" class="formulario">
+            <label>Número de cliente <input name="cliente_id" type="number" step="1" min="1" required></label>
+            <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
+            <label>Total en USD <input name="total" type="number" step="0.01" min="0.01" required></label>
+            <label>Número de factura <input name="numero_factura" required></label>
+            <button class="boton boton-oscuro" type="submit">Registrar venta</button>
+          </form>
+          <p id="venta-mensaje" class="mensaje" role="status" hidden></p>
+          <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
+        </article>
+        <article class="tarjeta" aria-labelledby="titulo-puntos-admin">
+          <h2 id="titulo-puntos-admin">Consultar puntos de un cliente</h2>
+          <form id="form-puntos-admin" class="formulario">
+            <label>Número de cliente <input name="cliente_id" type="number" step="1" min="1" required></label>
+            <button class="boton boton-borde" type="submit">Consultar puntos</button>
+          </form>
+          <div id="puntos-admin" class="contenido-lista" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <span>LealCafé · Web II</span>
+      <a href="privacidad.html">Privacidad</a>
+    </div>
+  </footer>
+</body>
+</html>

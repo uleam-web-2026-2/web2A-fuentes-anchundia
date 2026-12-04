@@ -1,0 +1,616 @@
+"use strict";
+
+const $ = (selector) => document.querySelector(selector);
+const formulariosPanel = document.querySelectorAll(".panel form");
+const selectoresSucursal = document.querySelectorAll("select[data-sucursales]");
+const reintentosSucursal = document.querySelectorAll("[data-recargar-sucursales]");
+const direccionConfigurada = $('meta[name="lealcafe-api"]').content.trim();
+const origenAPI = new URL(direccionConfigurada || (
+  location.port === "5173" && location.hostname === "localhost"
+    ? `${location.protocol}//${location.hostname}:8080`
+    : location.origin
+), location.origin).origin;
+const referenciasValidas = new Set(["tiktok", "instagram", "facebook", "linkedin", "prueba"]);
+const referenciaURL = new URLSearchParams(location.search).get("ref")?.toLowerCase();
+const origenRegistro = referenciasValidas.has(referenciaURL) ? referenciaURL : "";
+const codigoBienvenida = "BIENVENIDA10";
+const formatoUSD = new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD", currencyDisplay: "code" });
+const formatoEntero = new Intl.NumberFormat("es-EC");
+const formatoFecha = new Intl.DateTimeFormat("es-EC", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Guayaquil" });
+const estadoPago = { pendiente: "Pago pendiente", pagada: "Pago aprobado", rechazada: "Pago rechazado" };
+const estadoCanje = { solicitado: "Solicitado", confirmado: "Confirmado", cancelado: "Cancelado" };
+
+let sesion = null;
+let cuponPorAplicar = "";
+
+function nodo(etiqueta, texto = "", clase = "") {
+  const elemento = document.createElement(etiqueta);
+  elemento.textContent = texto;
+  elemento.className = clase;
+  return elemento;
+}
+
+function mensaje(selector, texto = "", error = false) {
+  const elemento = $(selector);
+  elemento.textContent = texto;
+  elemento.classList.toggle("error", error);
+  elemento.hidden = !texto;
+}
+
+function estadoLista(selector, texto, error = false) {
+  $(selector).replaceChildren(nodo("p", texto, error ? "ayuda texto-error" : "ayuda"));
+}
+
+function enfocar(selector) {
+  $(selector).focus();
+}
+
+function detalleError(error, texto) {
+  return error.estatus >= 400 && error.estatus < 500 ? error.message : texto;
+}
+
+async function pedir(ruta, { metodo = "GET", cuerpo, cuenta } = {}) {
+  const cabeceras = { Accept: "application/json" };
+  if (cuerpo) cabeceras["Content-Type"] = "application/json";
+  if (cuenta) cabeceras.Authorization = `Bearer ${cuenta.token}`;
+  const respuesta = await fetch(new URL(ruta, origenAPI), {
+    method: metodo,
+    headers: cabeceras,
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    signal: cuenta?.controlador.signal,
+  });
+  const datos = await respuesta.json().catch(() => null);
+  if (cuenta && sesion !== cuenta) throw new DOMException("La sesión cambió", "AbortError");
+  if (cuenta && respuesta.status === 401) cerrarSesion("Tu sesión terminó. Inicia sesión de nuevo.");
+  if (!respuesta.ok || !datos) {
+    const error = new Error(datos?.error || "No pudimos completar la solicitud.");
+    error.estatus = respuesta.status;
+    throw error;
+  }
+  return datos;
+}
+
+function mostrarCuenta(registro, texto = "", moverFoco = true) {
+  $("#form-login").hidden = registro;
+  $("#form-registro").hidden = !registro;
+  $("#titulo-cuenta").textContent = registro ? "Crear cuenta" : "Iniciar sesión";
+  $("#detalle-cuenta").textContent = registro
+    ? "Regístrate para ganar puntos y elegir recompensas."
+    : "Consulta tus puntos, pide el combo o solicita un canje.";
+  mensaje("#cuenta-mensaje", texto);
+  if (moverFoco) enfocar("#titulo-cuenta");
+}
+
+function bloquearCuenta(bloquear) {
+  for (const selector of ["#form-login button", "#form-registro button", "#muestra-login", "#muestra-registro", "#empezar-compra", "[data-cupon]"]) {
+    $(selector).disabled = bloquear;
+  }
+}
+
+async function ingresar(evento) {
+  evento.preventDefault();
+  const formulario = evento.currentTarget;
+  bloquearCuenta(true);
+  mensaje("#cuenta-mensaje", "Iniciando sesión…");
+  try {
+    const datos = await pedir("/login", {
+      metodo: "POST",
+      cuerpo: { usuario: formulario.elements.usuario.value.trim(), password: formulario.elements.password.value },
+    });
+    formulario.reset();
+    abrirSesion(datos);
+  } catch (error) {
+    mensaje("#cuenta-mensaje", detalleError(error, "No pudimos iniciar sesión. Inténtalo de nuevo."), true);
+  } finally {
+    bloquearCuenta(false);
+  }
+}
+
+async function registrar(evento) {
+  evento.preventDefault();
+  const formulario = evento.currentTarget;
+  const { nombre, correo, password, acepta_contacto: aceptaContacto } = formulario.elements;
+  bloquearCuenta(true);
+  mensaje("#cuenta-mensaje", "Creando la cuenta…");
+  try {
+    const email = correo.value.trim();
+    await pedir("/registro", {
+      metodo: "POST",
+      cuerpo: { nombre: nombre.value.trim(), correo: email, password: password.value, origen: origenRegistro, acepta_contacto: aceptaContacto.checked },
+    });
+    formulario.reset();
+    $("#form-login").elements.usuario.value = email;
+    mostrarCuenta(false, "Cuenta creada. Inicia sesión con tu correo.");
+  } catch (error) {
+    mensaje("#cuenta-mensaje", detalleError(error, "No pudimos crear la cuenta. Inténtalo de nuevo."), true);
+  } finally {
+    bloquearCuenta(false);
+  }
+}
+
+function mostrarSesion(rol = "") {
+  const invitado = !rol;
+  $("#portada").hidden = !invitado;
+  $("#promocion").hidden = rol === "administrador";
+  $("#cuenta").hidden = !invitado;
+  $("#muestra-login").hidden = !invitado;
+  $("#muestra-registro").hidden = !invitado;
+  $("#cerrar-sesion").hidden = invitado;
+  $("#rol-sesion").hidden = invitado;
+  $("#rol-sesion").textContent = rol === "administrador" ? "Administrador" : "Cliente";
+  $("#panel-cliente").hidden = rol !== "cliente";
+  $("#panel-admin").hidden = rol !== "administrador";
+}
+
+function abrirSesion(datos) {
+  if (!datos.token || !["cliente", "administrador"].includes(datos.rol)) throw new Error("Sesión incompleta");
+  const cuenta = {
+    token: datos.token,
+    rol: datos.rol,
+    clienteId: datos.cliente_id,
+    controlador: new AbortController(),
+    sucursales: new Map(),
+    venceEn: Date.now() + datos.expira_en * 1000,
+  };
+  sesion = cuenta;
+  mostrarSesion(cuenta.rol);
+  cargarSucursales(cuenta);
+  conectarAvisos(cuenta);
+  if (cuenta.rol === "administrador") {
+    actualizarAdmin(cuenta);
+    enfocar("#titulo-admin");
+    return;
+  }
+  cajaCompra(cuenta, cuponPorAplicar);
+  cargarPuntos(cuenta);
+  cargarRecompensas(cuenta);
+  if (cuponPorAplicar) enfocar("#titulo-compra");
+  else enfocar("#titulo-cliente");
+}
+
+function cerrarSesion(texto = "Sesión cerrada.") {
+  const cuenta = sesion;
+  if (!cuenta) return;
+  sesion = null;
+  cuenta.controlador.abort();
+  clearTimeout(cuenta.reconsultaPago);
+  clearTimeout(cuenta.reconexion);
+  cuenta.socket?.close();
+  cuponPorAplicar = "";
+  for (const formulario of formulariosPanel) formulario.reset();
+  for (const id of ["#compra-mensaje", "#canje-mensaje", "#admin-canje-mensaje", "#venta-mensaje"]) mensaje(id);
+  for (const id of ["#movimientos", "#recompensas", "#canje-propio", "#admin-pagos", "#admin-canjes", "#puntos-admin"]) $(id).replaceChildren();
+  $("#filtro-canjes").value = "";
+  $("#saldo-puntos").textContent = "—";
+  pintarPago(null);
+  mostrarSesion();
+  mostrarCuenta(false, texto);
+}
+
+function conectarAvisos(cuenta) {
+  if (sesion !== cuenta) return;
+  const url = new URL("/ws", origenAPI);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  url.searchParams.set("token", cuenta.token);
+  const socket = new WebSocket(url);
+  cuenta.socket = socket;
+  socket.addEventListener("open", () => {
+    if (sesion !== cuenta) return;
+    if (cuenta.pago?.estado === "pendiente") consultarPago(cuenta);
+  });
+  socket.addEventListener("message", ({ data }) => {
+    if (sesion !== cuenta) return;
+    let aviso;
+    try {
+      aviso = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (["pago_aprobado", "pago_rechazado"].includes(aviso.tipo) && aviso.pago_id === cuenta.pago?.pago_id) {
+      consultarPago(cuenta);
+    }
+    if (aviso.tipo === "estado_cambiado" && aviso.id === cuenta.canjeConsultado) {
+      consultarCanje(cuenta, aviso.id);
+      cargarPuntos(cuenta);
+    }
+    if (aviso.tipo === "canje_nuevo" && cuenta.rol === "administrador") cargarCanjesAdmin(cuenta);
+  });
+  socket.addEventListener("close", () => {
+    if (sesion === cuenta && Date.now() < cuenta.venceEn) {
+      cuenta.reconexion = setTimeout(() => conectarAvisos(cuenta), 5000);
+    }
+  });
+}
+
+async function cargarSucursales(cuenta) {
+  const seleccionAnterior = Array.from(selectoresSucursal, (selector) => selector.value);
+  for (const boton of reintentosSucursal) boton.hidden = true;
+  for (const selector of selectoresSucursal) {
+    selector.disabled = true;
+    selector.replaceChildren(new Option("Cargando sucursales…", ""));
+  }
+  try {
+    const { sucursales } = await pedir("/sucursales", { cuenta });
+    cuenta.sucursales = new Map(sucursales.map(({ id, nombre }) => [id, nombre]));
+    selectoresSucursal.forEach((selector, indice) => {
+      selector.replaceChildren(...sucursales.map(({ id, nombre }) => new Option(nombre, id)));
+      if (!sucursales.length) selector.add(new Option("No hay sucursales activas.", ""));
+      selector.disabled = !sucursales.length;
+      if (cuenta.sucursales.has(Number(seleccionAnterior[indice]))) selector.value = seleccionAnterior[indice];
+    });
+  } catch {
+    if (sesion === cuenta) {
+      for (const selector of selectoresSucursal) selector.replaceChildren(new Option("No se pudieron cargar las sucursales.", ""));
+      for (const boton of reintentosSucursal) boton.hidden = false;
+    }
+  } finally {
+    if (sesion === cuenta && cuenta.rol === "cliente") cajaCompra(cuenta);
+  }
+}
+
+function cajaCompra(cuenta, cupon = "") {
+  const formulario = $("#form-compra");
+  const pendiente = cuenta.pago?.estado === "pendiente";
+  if (cupon && !cuenta.intento && !pendiente) formulario.elements.cupon.value = cupon;
+  $("#campos-compra").disabled = Boolean(cuenta.intento) || pendiente;
+  const botonPago = $("#solicitar-pago");
+  botonPago.disabled = cuenta.enviandoPago || pendiente || !cuenta.sucursales.size;
+  botonPago.textContent = "Solicitar pago";
+  if (cuenta.enviandoPago) botonPago.textContent = "Enviando…";
+  else if (cuenta.intento) botonPago.textContent = "Reintentar envío";
+  else if (pendiente) botonPago.textContent = "Esperando el resultado";
+  const descuento = formulario.elements.cupon.value.trim().toUpperCase() === codigoBienvenida;
+  $("#total-compra").textContent = formatoUSD.format(descuento ? 4.5 : 5);
+}
+
+function iniciarCompra(cupon = "") {
+  if (cupon) cuponPorAplicar = cupon;
+  if (sesion?.rol === "cliente") {
+    cajaCompra(sesion, cupon);
+    enfocar("#titulo-compra");
+    return;
+  }
+  mostrarCuenta(false, cupon ? "Cupón listo. Inicia sesión para aplicarlo al combo." : "Inicia sesión para pedir tu combo.");
+}
+
+function pintarPago(pago) {
+  $("#consultar-pago").hidden = !pago;
+  if (!pago) {
+    estadoLista("#pago-actual", "Aún no tienes un pago en esta sesión.");
+    return;
+  }
+  const titulo = nodo("strong", estadoPago[pago.estado], `estado-${pago.estado}`);
+  titulo.dataset.estado = pago.estado;
+  const referencia = nodo("p", `Referencia: ${pago.pago_id}`, "ayuda referencia");
+  const textos = {
+    pendiente: "Estamos esperando el resultado del pago.",
+    pagada: `${formatoUSD.format(pago.monto_pagado_centavos / 100)} · Compra #${pago.compra_id}`,
+    rechazada: pago.motivo_codigo === "cupon_invalido" ? "El cupón ingresado no es válido." : "El medio de prueba fue rechazado.",
+  };
+  $("#pago-actual").replaceChildren(titulo, nodo("p", textos[pago.estado]), referencia);
+}
+
+function programarConsultaPago(cuenta) {
+  clearTimeout(cuenta.reconsultaPago);
+  if (sesion === cuenta && cuenta.pago?.estado === "pendiente") {
+    cuenta.reconsultaPago = setTimeout(() => consultarPago(cuenta), 4000);
+  }
+}
+
+async function solicitarPago(evento) {
+  evento.preventDefault();
+  const cuenta = sesion;
+  if (!cuenta || cuenta.enviandoPago || cuenta.pago?.estado === "pendiente" || !cuenta.sucursales.size) return;
+  const formulario = evento.currentTarget;
+  if (!cuenta.intento) {
+    cuenta.intento = {
+      solicitud_id: crypto.randomUUID(),
+      sucursal_id: Number(formulario.elements.sucursal_id.value),
+      producto: "combo_cafe_pastel",
+      cupon: formulario.elements.cupon.value.trim(),
+      tarjeta_prueba: formulario.elements.tarjeta_prueba.value,
+    };
+  }
+  cuenta.enviandoPago = true;
+  cajaCompra(cuenta);
+  mensaje("#compra-mensaje", "Enviando solicitud de pago…");
+  try {
+    cuenta.pago = await pedir("/compras/solicitudes", { metodo: "POST", cuerpo: cuenta.intento, cuenta });
+    cuenta.intento = null;
+    pintarPago(cuenta.pago);
+    mensaje("#compra-mensaje");
+    if (cuenta.pago.estado === "pagada") cargarPuntos(cuenta);
+    programarConsultaPago(cuenta);
+  } catch (error) {
+    if (sesion !== cuenta) return;
+    const huboRespuesta = error.estatus >= 400 && error.estatus < 500;
+    if (huboRespuesta) cuenta.intento = null;
+    mensaje("#compra-mensaje", detalleError(error, "No pudimos confirmar el envío. Reintenta sin cambiar la solicitud."), true);
+  } finally {
+    cuenta.enviandoPago = false;
+    if (sesion === cuenta) cajaCompra(cuenta);
+  }
+}
+
+async function consultarPago(cuenta) {
+  const pago = cuenta?.pago;
+  if (!pago || cuenta.consultandoPago === pago.pago_id) return;
+  cuenta.consultandoPago = pago.pago_id;
+  $("#consultar-pago").disabled = true;
+  clearTimeout(cuenta.reconsultaPago);
+  try {
+    const resultado = await pedir(`/compras/solicitudes/${encodeURIComponent(pago.pago_id)}`, { cuenta });
+    if (cuenta.pago?.pago_id !== pago.pago_id) return;
+    cuenta.pago = resultado;
+    pintarPago(resultado);
+    if (!cuenta.intento) mensaje("#compra-mensaje");
+    if (resultado.estado === "pagada" && pago.estado !== "pagada") cargarPuntos(cuenta);
+  } catch {
+    if (sesion === cuenta && !cuenta.intento && cuenta.pago?.pago_id === pago.pago_id) {
+      mensaje("#compra-mensaje", "No pudimos consultar el estado del pago. Inténtalo de nuevo.", true);
+    }
+  } finally {
+    if (cuenta.consultandoPago === pago.pago_id) cuenta.consultandoPago = null;
+    if (sesion === cuenta && cuenta.pago?.pago_id === pago.pago_id) {
+      $("#consultar-pago").disabled = false;
+      cajaCompra(cuenta);
+      programarConsultaPago(cuenta);
+    }
+  }
+}
+
+function lista(elementos) {
+  const ul = nodo("ul", "", "lista");
+  ul.append(...elementos);
+  return ul;
+}
+
+function fila(titulo, lateral) {
+  const li = nodo("li", "", "elemento");
+  const encabezado = nodo("div", "", "elemento-top");
+  encabezado.append(nodo("strong", titulo));
+  if (lateral) encabezado.append(lateral);
+  li.append(encabezado);
+  return li;
+}
+
+function textoFecha(valor) {
+  const instante = new Date(valor);
+  return Number.isNaN(instante.valueOf()) || !valor ? "" : formatoFecha.format(instante);
+}
+
+function mostrarPuntos(selector, datos) {
+  const renglones = datos.movimientos.slice(0, 12).map((movimiento) => {
+    const titulo = movimiento.compra_id ? `Compra #${movimiento.compra_id}` : movimiento.canje_id ? `Canje #${movimiento.canje_id}` : "Movimiento";
+    const puntos = `${movimiento.puntos > 0 ? "+" : ""}${formatoEntero.format(movimiento.puntos)} pts`;
+    const item = fila(titulo, nodo("strong", puntos));
+    item.append(nodo("p", textoFecha(movimiento.fecha), "ayuda"));
+    return item;
+  });
+  const resultado = renglones.length ? lista(renglones) : nodo("p", "Aún no hay movimientos de puntos.", "ayuda");
+  if (selector === "#movimientos") {
+    $("#saldo-puntos").textContent = formatoEntero.format(datos.saldo);
+    $(selector).replaceChildren(resultado);
+  } else {
+    $(selector).replaceChildren(nodo("p", `${datos.nombre} · ${formatoEntero.format(datos.saldo)} puntos`), resultado);
+  }
+}
+
+async function cargarPuntos(cuenta, clienteId = cuenta.clienteId, selector = "#movimientos") {
+  const consulta = Symbol();
+  cuenta.consultaPuntos = consulta;
+  estadoLista(selector, "Cargando puntos…");
+  try {
+    const datos = await pedir(`/clientes/${clienteId}/puntos`, { cuenta });
+    if (cuenta.consultaPuntos === consulta) mostrarPuntos(selector, datos);
+  } catch (error) {
+    if (sesion === cuenta && cuenta.consultaPuntos === consulta) {
+      estadoLista(selector, detalleError(error, "No pudimos cargar los puntos. Inténtalo de nuevo."), true);
+    }
+  }
+}
+
+async function cargarRecompensas(cuenta) {
+  estadoLista("#recompensas", "Cargando recompensas…");
+  try {
+    const { recompensas } = await pedir("/recompensas", { cuenta });
+    const disponibles = recompensas.filter(({ activa }) => activa);
+    if (!disponibles.length) {
+      estadoLista("#recompensas", "Aún no hay recompensas disponibles.");
+      return;
+    }
+    $("#recompensas").replaceChildren(lista(disponibles.map((recompensa) => {
+      const item = fila(recompensa.nombre, nodo("strong", `${recompensa.puntos_necesarios} pts`));
+      const boton = nodo("button", "Solicitar canje", "boton boton-oscuro");
+      boton.type = "submit";
+      boton.value = recompensa.id;
+      boton.setAttribute("aria-label", `Solicitar canje de ${recompensa.nombre}`);
+      item.append(nodo("p", recompensa.descripcion, "ayuda"), boton);
+      return item;
+    })));
+  } catch {
+    if (sesion === cuenta) estadoLista("#recompensas", "No pudimos cargar las recompensas. Inténtalo de nuevo.", true);
+  }
+}
+
+async function solicitarCanje(evento) {
+  evento.preventDefault();
+  const cuenta = sesion;
+  const recompensaId = Number(evento.submitter?.value);
+  if (!cuenta || cuenta.solicitandoCanje || !recompensaId) return;
+  const sucursalId = Number(evento.currentTarget.elements.sucursal_id.value);
+  if (!sucursalId) {
+    mensaje("#canje-mensaje", "Selecciona una sucursal activa para el canje.", true);
+    return;
+  }
+  cuenta.solicitandoCanje = true;
+  mensaje("#canje-mensaje", "Solicitando canje…");
+  try {
+    const canje = await pedir("/canjes", { metodo: "POST", cuerpo: { recompensa_id: recompensaId, sucursal_id: sucursalId }, cuenta });
+    mensaje("#canje-mensaje", `Canje #${canje.id} solicitado.`);
+    $("#form-consulta-canje").elements.id.value = canje.id;
+    cuenta.canjeConsultado = canje.id;
+    mostrarCanje(canje);
+    cargarPuntos(cuenta);
+  } catch (error) {
+    if (sesion === cuenta) mensaje("#canje-mensaje", detalleError(error, "No pudimos solicitar el canje. Inténtalo de nuevo."), true);
+  } finally {
+    cuenta.solicitandoCanje = false;
+  }
+}
+
+function mostrarCanje(canje) {
+  const filaCanje = fila(`Canje #${canje.id}`, nodo("strong", estadoCanje[canje.estado], `estado-${canje.estado}`));
+  filaCanje.append(nodo("p", `${canje.puntos_utilizados} puntos · ${textoFecha(canje.fecha)}`, "ayuda"));
+  $("#canje-propio").replaceChildren(lista([filaCanje]));
+}
+
+async function consultarCanje(cuenta, id) {
+  cuenta.canjeConsultado = id;
+  estadoLista("#canje-propio", "Consultando canje…");
+  try {
+    const canje = await pedir(`/canjes/${id}`, { cuenta });
+    if (cuenta.canjeConsultado === id) mostrarCanje(canje);
+  } catch (error) {
+    if (sesion === cuenta && cuenta.canjeConsultado === id) {
+      estadoLista("#canje-propio", detalleError(error, "No pudimos consultar el canje. Inténtalo de nuevo."), true);
+    }
+  }
+}
+
+async function cargarPagosAdmin(cuenta) {
+  estadoLista("#admin-pagos", "Cargando pagos…");
+  try {
+    const { solicitudes } = await pedir("/compras/solicitudes", { cuenta });
+    if (!solicitudes.length) {
+      estadoLista("#admin-pagos", "Aún no hay pagos de prueba.");
+      return;
+    }
+    $("#admin-pagos").replaceChildren(lista(solicitudes.map((pago) => {
+      const item = fila("Café con pastel", nodo("strong", estadoPago[pago.estado], `estado-${pago.estado}`));
+      item.dataset.pagoId = pago.pago_id;
+      const monto = pago.estado === "pagada" ? pago.monto_pagado_centavos : pago.monto_centavos;
+      const montoLegible = formatoUSD.format(monto / 100);
+      item.append(nodo("p", `Cliente #${pago.cliente_id} · Sucursal #${pago.sucursal_id} · ${montoLegible}`, "ayuda"),
+        nodo("p", textoFecha(pago.fecha), "ayuda"), nodo("p", pago.pago_id, "ayuda"));
+      return item;
+    })));
+  } catch {
+    if (sesion === cuenta) estadoLista("#admin-pagos", "No pudimos cargar los pagos. Inténtalo de nuevo.", true);
+  }
+}
+
+async function cargarCanjesAdmin(cuenta) {
+  const filtro = $("#filtro-canjes").value;
+  const consulta = Symbol();
+  cuenta.consultaCanjes = consulta;
+  estadoLista("#admin-canjes", "Cargando canjes…");
+  try {
+    const { canjes } = await pedir(filtro ? `/canjes?estado=${encodeURIComponent(filtro)}` : "/canjes", { cuenta });
+    if (cuenta.consultaCanjes !== consulta) return;
+    if (!canjes.length) {
+      estadoLista("#admin-canjes", "No hay canjes para este filtro.");
+      return;
+    }
+    $("#admin-canjes").replaceChildren(lista(canjes.map((canje) => {
+      const item = fila(`Canje #${canje.id}`, nodo("strong", estadoCanje[canje.estado], `estado-${canje.estado}`));
+      item.dataset.canjeId = canje.id;
+      item.append(nodo("p", `Cliente #${canje.cliente_id} · Sucursal #${canje.sucursal_id} · ${canje.puntos_utilizados} pts`, "ayuda"));
+      if (canje.estado === "solicitado") {
+        const acciones = nodo("div", "", "acciones-canje");
+        for (const [estado, etiqueta, clase] of [["confirmado", "Confirmar", "boton-oscuro"], ["cancelado", "Cancelar", "boton-borde"]]) {
+          const boton = nodo("button", etiqueta, `boton ${clase}`);
+          boton.type = "button";
+          boton.setAttribute("aria-label", `${etiqueta} canje #${canje.id}`);
+          boton.addEventListener("click", () => cambiarCanje(cuenta, canje.id, estado));
+          acciones.append(boton);
+        }
+        item.append(acciones);
+      }
+      return item;
+    })));
+  } catch {
+    if (sesion === cuenta && cuenta.consultaCanjes === consulta) {
+      estadoLista("#admin-canjes", "No pudimos cargar los canjes. Inténtalo de nuevo.", true);
+    }
+  }
+}
+
+async function cambiarCanje(cuenta, id, estado) {
+  if (cuenta.cambiandoCanje) return;
+  cuenta.cambiandoCanje = true;
+  mensaje("#admin-canje-mensaje", "Actualizando canje…");
+  try {
+    const resultado = await pedir(`/canjes/${id}/estado`, { metodo: "PATCH", cuerpo: { estado }, cuenta });
+    mensaje("#admin-canje-mensaje", `Canje #${id}: ${estadoCanje[resultado.estado].toLowerCase()}.`);
+    cargarCanjesAdmin(cuenta);
+  } catch (error) {
+    if (sesion === cuenta) mensaje("#admin-canje-mensaje", detalleError(error, "No pudimos actualizar el canje. Inténtalo de nuevo."), true);
+  } finally {
+    cuenta.cambiandoCanje = false;
+  }
+}
+
+async function actualizarAdmin(cuenta) {
+  const boton = $("#actualizar-admin");
+  boton.disabled = true;
+  await Promise.all([cargarPagosAdmin(cuenta), cargarCanjesAdmin(cuenta)]);
+  boton.disabled = false;
+}
+
+async function registrarVenta(evento) {
+  evento.preventDefault();
+  const formulario = evento.currentTarget;
+  const cuenta = sesion;
+  const datos = new FormData(formulario);
+  const sucursalId = Number(datos.get("sucursal_id"));
+  if (!cuenta || cuenta.registrandoVenta) return;
+  if (!sucursalId) {
+    mensaje("#venta-mensaje", "Selecciona una sucursal activa para la venta.", true);
+    return;
+  }
+  cuenta.registrandoVenta = true;
+  mensaje("#venta-mensaje", "Registrando venta…");
+  try {
+    const resultado = await pedir("/compras", {
+      metodo: "POST", cuenta,
+      cuerpo: { cliente_id: Number(datos.get("cliente_id")), sucursal_id: sucursalId, total: Number(datos.get("total")), numero_factura: datos.get("numero_factura").trim() },
+    });
+    formulario.reset();
+    mensaje("#venta-mensaje", `Venta #${resultado.compra.id} registrada. Puntos acreditados: ${resultado.puntos_generados}.`);
+  } catch (error) {
+    if (sesion === cuenta) mensaje("#venta-mensaje", detalleError(error, "No pudimos registrar la venta. Inténtalo de nuevo."), true);
+  } finally {
+    cuenta.registrandoVenta = false;
+  }
+}
+
+$("#promocion").dataset.origen = origenRegistro;
+$("#muestra-login").addEventListener("click", () => mostrarCuenta(false));
+$("#muestra-registro").addEventListener("click", () => mostrarCuenta(true));
+$("#empezar-compra").addEventListener("click", () => iniciarCompra());
+$("[data-cupon]").addEventListener("click", ({ currentTarget }) => iniciarCompra(currentTarget.dataset.cupon));
+$("#form-login").addEventListener("submit", ingresar);
+$("#form-registro").addEventListener("submit", registrar);
+$("#cerrar-sesion").addEventListener("click", () => cerrarSesion());
+$("#form-compra").elements.cupon.addEventListener("input", () => cajaCompra(sesion));
+$("#form-compra").addEventListener("submit", solicitarPago);
+$("#consultar-pago").addEventListener("click", () => consultarPago(sesion));
+$("#actualizar-puntos").addEventListener("click", () => cargarPuntos(sesion));
+$("#actualizar-recompensas").addEventListener("click", () => cargarRecompensas(sesion));
+for (const boton of reintentosSucursal) boton.addEventListener("click", () => cargarSucursales(sesion));
+$("#form-canje").addEventListener("submit", solicitarCanje);
+$("#form-consulta-canje").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  consultarCanje(sesion, Number(evento.currentTarget.elements.id.value));
+});
+$("#actualizar-admin").addEventListener("click", () => actualizarAdmin(sesion));
+$("#filtro-canjes").addEventListener("change", () => cargarCanjesAdmin(sesion));
+$("#form-venta").addEventListener("submit", registrarVenta);
+$("#form-puntos-admin").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  cargarPuntos(sesion, Number(evento.currentTarget.elements.cliente_id.value), "#puntos-admin");
+});

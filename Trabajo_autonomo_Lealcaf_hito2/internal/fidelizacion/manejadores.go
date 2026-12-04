@@ -32,7 +32,7 @@ func responderError(c *gin.Context, err error) {
 		codigo = http.StatusForbidden
 	case errors.Is(err, ErrNoEncontrado):
 		codigo = http.StatusNotFound
-	case errors.Is(err, ErrFacturaDuplicada), errors.Is(err, ErrSolicitudPagoEnConflicto):
+	case errors.Is(err, ErrFacturaDuplicada), errors.Is(err, ErrSolicitudPagoEnConflicto), errors.Is(err, ErrCorreoRegistrado):
 		codigo = http.StatusConflict
 	case errors.Is(err, ErrTransicionProhibida), errors.Is(err, ErrPuntosInsuficientes), errors.Is(err, ErrSucursalInactiva), errors.Is(err, ErrClienteInactivo):
 		codigo = http.StatusUnprocessableEntity
@@ -48,6 +48,21 @@ func responderError(c *gin.Context, err error) {
 		cuerpo["necesarios"] = *detalle.Necesarios
 	}
 	c.JSON(codigo, cuerpo)
+}
+
+func (a *API) RegistrarCliente(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
+	var entrada EntradaRegistro
+	if c.ShouldBindJSON(&entrada) != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "envía los datos del registro en formato JSON"})
+		return
+	}
+	clienteID, err := a.Servicio.RegistrarCliente(c.Request.Context(), entrada)
+	if err != nil {
+		responderError(c, err)
+		return
+	}
+	c.JSON(http.StatusCreated, gin.H{"cliente_id": clienteID})
 }
 
 func idDeRuta(c *gin.Context) (uint, bool) {
@@ -79,6 +94,19 @@ func (a *API) ListarRecompensas(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"recompensas": nuevasRecompensasRespuesta(recompensas)})
+}
+
+func (a *API) ListarSucursales(c *gin.Context) {
+	sucursales, err := a.Servicio.ListarSucursales()
+	if err != nil {
+		responderError(c, err)
+		return
+	}
+	salida := make([]gin.H, 0, len(sucursales))
+	for _, sucursal := range sucursales {
+		salida = append(salida, gin.H{"id": sucursal.ID, "nombre": sucursal.Nombre})
+	}
+	c.JSON(http.StatusOK, gin.H{"sucursales": salida})
 }
 
 func (a *API) RegistrarCompra(c *gin.Context) {

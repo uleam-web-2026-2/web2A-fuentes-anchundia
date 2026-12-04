@@ -51,7 +51,12 @@ func NuevaAutenticacion(db *gorm.DB, secreto string, duracion time.Duration) (*A
 
 func (a *Autenticacion) IniciarSesion(usuario, password string) (Cuenta, error) {
 	var cuenta Cuenta
-	err := a.db.Where("usuario = ?", strings.TrimSpace(usuario)).First(&cuenta).Error
+	usuario = strings.TrimSpace(usuario)
+	err := a.db.Where("usuario = ?", usuario).First(&cuenta).Error
+	correo := strings.ToLower(usuario)
+	if errors.Is(err, gorm.ErrRecordNotFound) && correo != usuario && strings.Contains(correo, "@") {
+		err = a.db.Where("usuario = ?", correo).First(&cuenta).Error
+	}
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		_ = bcrypt.CompareHashAndPassword(claveFicticia, []byte(password))
 		return Cuenta{}, ErrCredencialesInvalidas

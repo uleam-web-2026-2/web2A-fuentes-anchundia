@@ -19,9 +19,11 @@ func ConfigurarRutasConRepositorio(r *gin.Engine, repo Repositorio, auth *Autent
 	a := &API{Servicio: servicio, Autenticacion: auth}
 	r.GET("/ws", avisos.Conectar)
 	r.POST("/login", LimitarLogin(), a.Login)
+	r.POST("/registro", a.RegistrarCliente)
 	g := r.Group("", auth.Middleware())
 	g.GET("/clientes/:id/puntos", a.ConsultarPuntos)
 	g.GET("/recompensas", a.ListarRecompensas)
+	g.GET("/sucursales", a.ListarSucursales)
 	g.POST("/compras", SoloRol(RolAdministrador), a.RegistrarCompra)
 	g.POST("/compras/solicitudes", SoloRol(RolCliente), a.SolicitarPagoCompra)
 	g.GET("/compras/solicitudes", SoloRol(RolAdministrador), a.ListarSolicitudesPago)

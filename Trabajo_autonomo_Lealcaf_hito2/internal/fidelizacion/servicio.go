@@ -98,6 +98,8 @@ func (s *Servicio) ConsultarPuntos(id uint, rol string, clienteID uint) (Consult
 	return ConsultaPuntos{ClienteID: cliente.ID, Cedula: cliente.Cedula, Nombre: cliente.Nombre, Saldo: saldo, Movimientos: movimientos}, nil
 }
 func (s *Servicio) ListarRecompensas() ([]Recompensa, error) { return s.Repo.RecompensasActivas() }
+
+func (s *Servicio) ListarSucursales() ([]Sucursal, error) { return s.Repo.SucursalesActivas() }
 func (s *Servicio) sucursalActiva(id uint) error {
 	return validarSucursalActiva(s.Repo, id)
 }

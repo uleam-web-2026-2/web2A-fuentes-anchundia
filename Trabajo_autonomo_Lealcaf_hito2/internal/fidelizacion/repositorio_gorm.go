@@ -1,10 +1,12 @@
 package fidelizacion
 
 import (
+	"context"
 	"errors"
+	"strings"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"strings"
 )
 
 // RepositorioGORM implementa el puerto del negocio con GORM.
@@ -30,6 +32,45 @@ func (r *RepositorioGORM) Cliente(id uint, bloquear bool) (Cliente, error) {
 	err := consulta.First(&cliente, id).Error
 	return cliente, errorRegistro(err, "cliente")
 }
+
+func (r *RepositorioGORM) CrearCuentaCliente(ctx context.Context, cliente Cliente, passwordHash string) (uint, error) {
+	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Protege correos históricos con mayúsculas. El índice único protege registros simultáneos.
+		var existente uint
+		consulta := tx.Model(&Cliente{}).Where("LOWER(correo) = ?", cliente.Correo).Select("id").Limit(1).Scan(&existente)
+		if consulta.Error != nil {
+			return consulta.Error
+		}
+		if consulta.RowsAffected > 0 {
+			return ErrCorreoRegistrado
+		}
+		insercion := tx.Clauses(clause.OnConflict{
+			Columns: []clause.Column{{Name: "correo"}}, DoNothing: true,
+		}).Create(&cliente)
+		if insercion.Error != nil {
+			return insercion.Error
+		}
+		if insercion.RowsAffected == 0 {
+			return ErrCorreoRegistrado
+		}
+		cuenta := Cuenta{Usuario: cliente.Correo, PasswordHash: passwordHash, Rol: RolCliente, ClienteID: &cliente.ID}
+		insercion = tx.Clauses(clause.OnConflict{
+			Columns: []clause.Column{{Name: "usuario"}}, DoNothing: true,
+		}).Create(&cuenta)
+		if insercion.Error != nil {
+			return insercion.Error
+		}
+		if insercion.RowsAffected == 0 {
+			return ErrCorreoRegistrado
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return cliente.ID, nil
+}
+
 func (r *RepositorioGORM) Sucursal(id uint) (Sucursal, error) {
 	var sucursal Sucursal
 	err := r.DB.First(&sucursal, id).Error
@@ -37,6 +78,12 @@ func (r *RepositorioGORM) Sucursal(id uint) (Sucursal, error) {
 		return sucursal, errorConMensaje(ErrNoEncontrado, "sucursal no encontrada")
 	}
 	return sucursal, err
+}
+
+func (r *RepositorioGORM) SucursalesActivas() ([]Sucursal, error) {
+	sucursales := make([]Sucursal, 0)
+	err := r.DB.Select("id", "nombre").Where("activa = ?", true).Order("id").Find(&sucursales).Error
+	return sucursales, err
 }
 func (r *RepositorioGORM) RecompensaActiva(id uint) (Recompensa, error) {
 	var recompensa Recompensa

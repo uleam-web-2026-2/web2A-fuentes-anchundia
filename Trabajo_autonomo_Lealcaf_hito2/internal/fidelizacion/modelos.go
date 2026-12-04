@@ -22,13 +22,15 @@ const (
 )
 
 type Cliente struct {
-	ID            uint      `gorm:"primaryKey" json:"id"`
-	Cedula        string    `gorm:"type:varchar(10);not null;unique" json:"cedula"`
-	Nombre        string    `gorm:"not null" json:"nombre"`
-	Correo        string    `gorm:"not null;unique" json:"correo"`
-	Telefono      string    `json:"telefono"`
-	FechaRegistro time.Time `gorm:"autoCreateTime" json:"fecha_registro"`
-	Activo        bool      `gorm:"not null;default:true" json:"activo"`
+	ID                          uint       `gorm:"primaryKey" json:"id"`
+	Cedula                      string     `gorm:"type:varchar(10);not null;unique" json:"cedula"`
+	Nombre                      string     `gorm:"not null" json:"nombre"`
+	Correo                      string     `gorm:"not null;unique" json:"correo"`
+	Telefono                    string     `json:"telefono"`
+	FechaRegistro               time.Time  `gorm:"autoCreateTime" json:"fecha_registro"`
+	Activo                      bool       `gorm:"not null;default:true" json:"activo"`
+	OrigenRegistro              string     `gorm:"size:16" json:"-"`
+	FechaConsentimientoContacto *time.Time `json:"-"`
 }
 
 type Sucursal struct {
