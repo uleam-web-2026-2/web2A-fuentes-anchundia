@@ -76,7 +76,7 @@ func main() {
 	gin.SetMode(modo)
 	r := gin.New()
 	r.Use(fidelizacion.CORS())
-	r.Use(fidelizacion.OcultarTokenWS(), fidelizacion.RegistroGinJSON(), gin.Recovery())
+	r.Use(fidelizacion.OcultarTokenMCP(), fidelizacion.OcultarTokenWS(), fidelizacion.RegistroGinJSON(), gin.Recovery())
 	_ = r.SetTrustedProxies(nil)
 	r.Use(func(c *gin.Context) { c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20); c.Next() })
 	// El servicio y el transporte solo reciben el puerto del negocio.

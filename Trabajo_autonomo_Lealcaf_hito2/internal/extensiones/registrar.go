@@ -6,6 +6,7 @@ import (
 	"fidelizacion/internal/almacen"
 	"fidelizacion/internal/asistente"
 	"fidelizacion/internal/fidelizacion"
+	"fidelizacion/internal/herramientas"
 	"fidelizacion/internal/modelos"
 	"fidelizacion/internal/reportes"
 	"fidelizacion/internal/transporte"
@@ -36,6 +37,7 @@ func Registrar(r *gin.Engine, db *sql.DB, servicio *fidelizacion.Servicio, auth 
 		return err
 	}
 	r.POST("/graphql", auth.Middleware(), fidelizacion.SoloRol(fidelizacion.RolAdministrador), gql)
+	r.Any("/mcp", gin.WrapH(herramientas.Manejador(herramientas.Nuevo(servicio), auth)))
 	transporte.RegistrarConsultas(r, servicio, auth)
 	return nil
 }
