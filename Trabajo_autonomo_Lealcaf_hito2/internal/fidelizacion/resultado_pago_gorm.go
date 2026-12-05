@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -13,6 +14,8 @@ import (
 // transacción que confirma haber procesado el mensaje.
 func (r *RepositorioGORM) ConsumirResultadoPago(ctx context.Context, aplicar func(TransaccionResultadoPago, ResultadoPago) error) (bool, error) {
 	var procesado bool
+	var descartado bool
+	var eventoID string
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var mensaje MensajeColaPago
 		consulta := tx.Where("tipo IN ? AND procesado_en IS NULL", []string{tipoPagoAprobado, tipoPagoRechazado}).Order("creado_en, id")
@@ -26,12 +29,29 @@ func (r *RepositorioGORM) ConsumirResultadoPago(ctx context.Context, aplicar fun
 			return err
 		}
 		var resultado ResultadoPago
+		eventoID = mensaje.ID
 		if err := json.Unmarshal([]byte(mensaje.Datos), &resultado); err != nil ||
 			resultado.EventoID != mensaje.ID || resultado.Tipo != mensaje.Tipo {
-			return errResultadoPagoInvalido
+			descartado = true
 		}
-		if err := aplicar(&RepositorioGORM{DB: tx}, resultado); err != nil {
-			return err
+		if !descartado {
+			var solicitudes int64
+			if err := tx.Model(&SolicitudPago{}).Where("pago_id = ?", resultado.PagoID).Count(&solicitudes).Error; err != nil {
+				return err
+			}
+			descartado = solicitudes == 0
+		}
+		if !descartado {
+			// Un savepoint revierte cualquier escritura del callback antes de
+			// descartar un mensaje irrecuperable. Los fallos de base se reintentan.
+			err := tx.Transaction(func(operacion *gorm.DB) error {
+				return aplicar(&RepositorioGORM{DB: operacion}, resultado)
+			})
+			if errors.Is(err, errResultadoPagoInvalido) {
+				descartado = true
+			} else if err != nil {
+				return err
+			}
 		}
 		marcar := tx.Model(&MensajeColaPago{}).
 			Where("id = ? AND procesado_en IS NULL", mensaje.ID).
@@ -45,6 +65,9 @@ func (r *RepositorioGORM) ConsumirResultadoPago(ctx context.Context, aplicar fun
 		procesado = true
 		return nil
 	})
+	if err == nil && descartado {
+		slog.Warn("resultado de pago descartado: contrato inválido o solicitud inexistente", "evento_id", eventoID, "resultado", "descartado")
+	}
 	return procesado && err == nil, err
 }
 

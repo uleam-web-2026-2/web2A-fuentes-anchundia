@@ -157,6 +157,7 @@ function abrirSesion(datos) {
   };
   sesion = cuenta;
   mostrarSesion(cuenta.rol);
+  iniciarExtrasHito3(cuenta);
   cargarSucursales(cuenta);
   conectarAvisos(cuenta);
   if (cuenta.rol === "administrador") {
@@ -175,6 +176,7 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   const cuenta = sesion;
   if (!cuenta) return;
   sesion = null;
+  cerrarExtrasHito3();
   cuenta.controlador.abort();
   clearTimeout(cuenta.reconsultaPago);
   clearTimeout(cuenta.reconexion);

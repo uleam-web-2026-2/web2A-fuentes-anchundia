@@ -1,0 +1,16 @@
+"Reportes exclusivos del rol administrador. Fechas inclusivas en Ecuador."
+type Query {
+  ventas(desde: String!, hasta: String!, estado: String): [Venta!]!
+  recompensasMasCanjeadas(desde: String!, hasta: String!): [RecompensaCanjeada!]!
+}
+type Venta {
+  fecha: String!
+  estado: String!
+  cantidad: Int!
+  totalCentavos: Float!
+}
+type RecompensaCanjeada {
+  id: ID!
+  nombre: String!
+  cantidad: Int!
+}

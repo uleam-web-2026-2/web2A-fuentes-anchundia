@@ -293,7 +293,15 @@ func sincronizarSecuencias(tx *gorm.DB) error {
 			IsCalled  bool
 		}
 		// El identificador viene escapado con format('%I.%I', ...) por PostgreSQL.
-		if err := tx.Raw("SELECT last_value, is_called FROM " + secuencia).Scan(&estado).Error; err != nil {
+		if err := tx.Raw(map[string]string{
+			"Sucursal": "SELECT last_value, is_called FROM sucursals_id_seq",
+			"Cliente": "SELECT last_value, is_called FROM clientes_id_seq",
+			"Compra": "SELECT last_value, is_called FROM compras_id_seq",
+			"Recompensa": "SELECT last_value, is_called FROM recompensas_id_seq",
+			"Canje": "SELECT last_value, is_called FROM canjes_id_seq",
+			"MovimientoPuntos": "SELECT last_value, is_called FROM movimiento_puntos_id_seq",
+			"Cuenta": "SELECT last_value, is_called FROM cuenta_id_seq",
+		}[modelo]).Scan(&estado).Error; err != nil {
 			return err
 		}
 		var maximo int64

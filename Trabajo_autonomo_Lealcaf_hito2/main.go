@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fidelizacion/internal/fidelizacion"
+	"fidelizacion/internal/extensiones"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 	"log"
@@ -15,6 +16,7 @@ import (
 )
 
 func main() {
+	fidelizacion.ConfigurarRegistroJSON()
 	if configuracion := os.Getenv("ENV_FILE"); configuracion != "" {
 		if err := godotenv.Load(configuracion); err != nil {
 			log.Fatal("No se pudo leer ENV_FILE")
@@ -26,9 +28,9 @@ func main() {
 	if len(os.Args) > 1 && !migracion {
 		log.Fatal("uso: servidor [migrar]")
 	}
-	conectar := fidelizacion.Conectar
+	conectar := fidelizacion.ConectarEntorno
 	if migracion {
-		conectar = fidelizacion.ConectarMigracion
+		conectar = fidelizacion.ConectarMigracionEntorno
 	}
 	duracion := time.Hour
 	if valor := os.Getenv("JWT_TTL"); valor != "" {
@@ -74,7 +76,7 @@ func main() {
 	gin.SetMode(modo)
 	r := gin.New()
 	r.Use(fidelizacion.CORS())
-	r.Use(fidelizacion.OcultarTokenWS(), gin.Logger(), gin.Recovery())
+	r.Use(fidelizacion.OcultarTokenWS(), fidelizacion.RegistroGinJSON(), gin.Recovery())
 	_ = r.SetTrustedProxies(nil)
 	r.Use(func(c *gin.Context) { c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20); c.Next() })
 	// El servicio y el transporte solo reciben el puerto del negocio.
@@ -89,7 +91,10 @@ func main() {
 	}
 	ctx, cancelar := context.WithCancel(context.Background())
 	defer cancelar()
-	servicio := fidelizacion.ConfigurarRutasConRepositorio(r, repo, auth)
+	servicio := extensiones.ConectarNegocio(r, repo, auth, duracion)
+	if err := extensiones.Registrar(r, sqlDB, servicio, auth); err != nil {
+		log.Fatal(err)
+	}
 	go servicio.EscucharResultadosPago(ctx)
 	r.GET("/salud", func(c *gin.Context) {
 		pingCtx, fin := context.WithTimeout(c.Request.Context(), 2*time.Second)

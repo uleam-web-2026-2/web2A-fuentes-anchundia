@@ -94,7 +94,7 @@ func (a *Avisos) Conectar(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "sin sesión: token ausente, inválido o vencido"})
 		return
 	}
-	conn, err := websocket.Accept(c.Writer, c.Request, &websocket.AcceptOptions{OriginPatterns: []string{OrigenFront}})
+	conn, err := websocket.Accept(c.Writer, c.Request, &websocket.AcceptOptions{OriginPatterns: origenesFront()})
 	if err != nil {
 		return
 	}

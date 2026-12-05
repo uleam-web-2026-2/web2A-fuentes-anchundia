@@ -54,6 +54,9 @@ func (l *limiteLogin) contar(ip string) (int, int) {
 
 func (l *limiteLogin) middleware(c *gin.Context) {
 	host, _, err := net.SplitHostPort(c.Request.RemoteAddr)
+	if real := ipLoginDesdeProxy(c.Request); real != "" {
+		host, err = real, nil
+	}
 	ip := net.ParseIP(host)
 	if err != nil || ip == nil {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "IP de conexión inválida"})
