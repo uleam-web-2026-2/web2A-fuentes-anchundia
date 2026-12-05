@@ -119,7 +119,7 @@ async function registrar(evento) {
     const email = correo.value.trim();
     await pedir("/registro", {
       metodo: "POST",
-      cuerpo: { nombre: nombre.value.trim(), correo: email, password: password.value, origen: origenRegistro, acepta_contacto: aceptaContacto.checked },
+      cuerpo: { nombre: nombre.value.trim(), correo: email, password: password.value, origen: hito3Visits.origen || origenRegistro, acepta_contacto: aceptaContacto.checked },
     });
     formulario.reset();
     $("#form-login").elements.usuario.value = email;

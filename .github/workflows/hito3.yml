@@ -1,0 +1,78 @@
+name: Verificación del Hito 3
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  servicios:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [Trabajo_autonomo_Lealcaf_hito2, pagos]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Exclusivamente el servicio efímero y aislado de CI.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-retries 15
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ matrix.module }}/go.mod
+          cache-dependency-path: ${{ matrix.module }}/go.sum
+      - name: Preparar base exclusiva de las pruebas nuevas
+        if: matrix.module == 'Trabajo_autonomo_Lealcaf_hito2'
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE hito3_extensiones'
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c 'CREATE ROLE lealcaf_api LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE'
+      - name: Pruebas y análisis estático
+        run: |
+          go test -mod=readonly ./... -v
+          go vet -mod=readonly ./...
+        env:
+          LEALCAF_TEST_POSTGRES_DSN: host=127.0.0.1 port=5432 user=postgres dbname=postgres sslmode=disable
+          PAGOS_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres?sslmode=disable
+          HITO3_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/hito3_extensiones?sslmode=disable
+      - name: Vulnerabilidades alcanzables
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+
+  lanzador-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -mod=readonly ./...
+      - run: go vet -mod=readonly ./...
+      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - run: govulncheck ./...
+
+  contrato-y-secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: npx --yes @redocly/cli lint docs/openapi.yaml --config Trabajo_autonomo_Lealcaf_hito2/redocly.yaml
+      - run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - run: gitleaks dir . --redact --config .gitleaks.toml

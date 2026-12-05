@@ -8,6 +8,7 @@ bin/
 !.env.example
 data/
 node_modules/
+.hito3-auditoria/
 *.dll
 *.dump
 *.pem

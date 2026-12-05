@@ -1,0 +1,39 @@
+# Complemento aditivo; no modifica los dos archivos Compose recibidos.
+# Ejecutarlo sobre la base del proyecto requiere autorización para migrarla.
+services:
+  pagos:
+    depends_on:
+      migrar-embudo:
+        condition: service_completed_successfully
+  cliente:
+    volumes:
+      - ./docs:/usr/share/nginx/html/docs:ro
+  migrar-embudo:
+    image: postgres:16
+    environment:
+      PGHOST: db
+      PGPORT: '5432'
+      PGDATABASE: ${DB_NAME:-lealcaf_taller12}
+      PGUSER: ${DB_MIGRATION_USER:-lealcaf_migrador}
+      PGPASSWORD: ${DB_MIGRATION_PASSWORD:?Configure DB_MIGRATION_PASSWORD}
+    volumes:
+      - ./Trabajo_autonomo_Lealcaf_hito2/db/hito3:/migraciones:ro
+    command: ['psql', '-v', 'ON_ERROR_STOP=1', '-f', '/migraciones/aplicar.sql']
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+  api:
+    environment:
+      ORIGENES_PERMITIDOS: ${ORIGENES_PERMITIDOS:-http://localhost:5173}
+      CABECERA_IP: ${CABECERA_IP:-}
+      PROVEEDOR_IA: ${PROVEEDOR_IA:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_MODELO: ${GEMINI_MODELO:-gemini-3.5-flash-lite}
+      GROQ_MODELO: ${GROQ_MODELO:-llama-3.3-70b-versatile}
+      GEMINI_URL: ${GEMINI_URL:-https://generativelanguage.googleapis.com}
+      GROQ_URL: ${GROQ_URL:-https://api.groq.com}
+      LIMITE_IA_POR_HORA: ${LIMITE_IA_POR_HORA:-10}
+    depends_on:
+      migrar-embudo:
+        condition: service_completed_successfully

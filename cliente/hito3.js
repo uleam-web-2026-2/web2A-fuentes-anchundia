@@ -12,12 +12,59 @@ fetch(new URL("/salud", origenAPI), { credentials: "omit", cache: "no-store", si
 
 // Extensión aditiva: reutiliza pedir(), sesion y las clases visuales existentes.
 // Requiere cargar hito3-config.js y este archivo después de app.js.
+const hito3Visits = (() => {
+  const storageKey = "lealcafe-origen-hito3";
+  const allowed = new Set(["tiktok", "instagram", "facebook", "linkedin", "prueba"]);
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Sin almacenamiento, se conserva en memoria. */ }
+  if (!allowed.has(stored?.origen)) stored = null;
+  const ref = new URLSearchParams(location.search).get("ref")?.toLowerCase();
+  if (!stored && allowed.has(ref)) stored = { origen: ref };
+  const save = () => { try { if (stored) localStorage.setItem(storageKey, JSON.stringify(stored)); } catch { /* Privacidad del navegador. */ } };
+  save();
+  const ready = (async () => {
+    if (!stored || stored.visita_id) return;
+    try {
+      const r = await fetch(new URL("/embudo/visitas", origenAPI), {
+        method: "POST", credentials: "omit", redirect: "error",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ origen: stored.origen }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (r.ok) { stored.visita_id = (await r.json()).visita_id; save(); }
+    } catch { /* La analítica no debe impedir usar la aplicación. */ }
+  })();
+  return {
+    get origen() { return stored?.origen || ""; },
+    async associate(account) {
+      await ready;
+      if (!stored?.visita_id || account.rol !== "cliente") return;
+      // pedir() espera JSON; esta operación devuelve 204.
+      try { await fetch(new URL("/embudo/asociar", origenAPI), {
+        method: "POST", credentials: "omit", redirect: "error",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${account.token}` },
+        body: JSON.stringify({ visita_id: stored.visita_id }), signal: account.controlador.signal,
+      }); } catch { /* No se fabrican conversiones si falla la asociación. */ }
+    },
+  };
+})();
+
+// Solo se carga una analítica autorizada por el apartado 3.4 y con ID real.
+const hito3AnalyticsToken = window.lealcafeHito3Config?.cloudflareToken;
+if (typeof hito3AnalyticsToken === "string" && /^[a-f0-9]{32}$/.test(hito3AnalyticsToken) && !document.querySelector("script[data-cf-beacon]")) {
+  const script = document.createElement("script");
+  script.defer = true;
+  script.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  script.dataset.cfBeacon = JSON.stringify({ token: hito3AnalyticsToken });
+  document.head.append(script);
+}
+
 function cerrarExtrasHito3() {
   document.querySelectorAll("[data-hito3-panel]").forEach((element) => element.remove());
 }
 
 function iniciarExtrasHito3(account) {
   cerrarExtrasHito3();
+  hito3Visits.associate(account);
 	mostrarConsultasHito3(account);
   const section = document.createElement("section");
   section.dataset.hito3Panel = "";
