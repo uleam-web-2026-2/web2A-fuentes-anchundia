@@ -1,6 +1,6 @@
 # Despliegue de LealCafé
 
-Estado: preparado; no se ha creado ni actualizado ningún servicio externo. Referencia principal: guía de despliegue del docente (11 páginas), corregida el 30 de noviembre, más guía 1 paso 3.5 y guía 3 paso 2.3. No se inventan direcciones ni credenciales.
+La API, Pagos y el cliente están publicados en Render desde la rama `despliegue`. Las comprobaciones realizadas y lo pendiente se registran en la sección 5. Referencia: guía de despliegue del docente, guía 1 paso 3.5 y guía 3 paso 2.3.
 
 ## 1. Preparar el código
 
@@ -16,6 +16,8 @@ Estado: preparado; no se ha creado ni actualizado ningún servicio externo. Refe
 En la cuenta que administrará la pareja, crear el proyecto en la región de la guía y PostgreSQL 16. Mantener la base API y la base Pagos separadas. Copiar las URI directas, sin pooling según el procedimiento docente, a un entorno privado. No pegarlas en este documento ni en una conversación.
 
 Crear roles **por SQL**, no por el menú Roles: lealcaf_api para la API, lealcaf_cola limitado a eventos_pago y lealcaf_pagos para su base. Sin SUPERUSER, CREATEDB, CREATEROLE, REPLICATION ni BYPASSRLS. Guardar contraseñas distintas de forma privada. En Neon, comprobar `pg_has_role('<rol>', 'neon_superuser', 'member') = false` para cada rol de aplicación. No usar el dueño para servir peticiones.
+
+En la publicación se usan `neondb` y `lealcafe_pagos` en Neon, región AWS `us-east-1`. Se verificaron los tres roles de ejecución con privilegios limitados. Se creó un administrador dedicado y su acceso quedó en privado.
 
 El archivo docs/hito3/esquema.sql es referencia documental de ambas bases y permisos, obtenido de PostgreSQL temporal. **No se ejecuta completo en una sola base**. Usar los mecanismos de migración siguientes con las credenciales del dueño y autorización sobre la base elegida.
 
@@ -70,8 +72,8 @@ Crear un Static Site conectado al repositorio. Como el cliente recibido es HTML/
 
 - Build Command: `node scripts/preparar-cliente.mjs`.
 - Publish Directory: `.hito3-auditoria/cliente-publicable` (solo archivos públicos generados, no la carpeta completa de auditoría).
-- URL_API_PUBLICA: origen HTTPS real de la API.
-- URL_CLIENTE_PUBLICA: origen HTTPS real del sitio, para og:image absoluta.
+- URL_API_PUBLICA apunta al [origen de la API](https://lealcafe-api.onrender.com).
+- URL_CLIENTE_PUBLICA apunta al [origen de la web](https://lealcafe-web.onrender.com) para generar la imagen social con HTTPS.
 - CLOUDFLARE_ANALYTICS_TOKEN: identificador público real de Web Analytics, cuando exista.
 - NODE_VERSION: 22, conforme al ejemplo del docente.
 
@@ -81,30 +83,46 @@ Configurar después ORIGENES_PERMITIDOS en la API con el origen exacto de ese si
 
 ## 5. Comprobaciones desde fuera
 
-| Petición | Local verificado | En Render |
-| --- | --- | --- |
-| Ruta protegida sin sesión | 401 | Pendiente |
-| Login con cuenta dedicada | 200 | Pendiente |
-| Consulta propia | 200 | Pendiente |
-| Cambio con rol cliente | 403 | Pendiente |
-| Cambio válido con administrador | 200 | Pendiente |
-| Transición prohibida | 422 | Pendiente |
+| Comprobación | Resultado en Render |
+| --- | --- |
+| HTTPS y `GET /salud` en API y Pagos | HTTP 200 en ambos servicios. |
+| Portada, contrato, privacidad e imagen social | HTTP 200 en cada recurso. El OpenAPI servido apunta a la API publicada. Se verificaron tres etiquetas Open Graph, los seis títulos del aviso y el enlace desde el registro. |
+| CORS | El origen de la web recibió permiso, incluida la petición previa de compra. El otro origen consultado no recibió `Access-Control-Allow-Origin`. Véase [cors.txt](despliegue/cors.txt). |
+| Acceso sin sesión | `GET /canjes` y `GET /mcp` devolvieron HTTP 401. |
+| Compra simulada con origen `ref=prueba` | `POST /compras/solicitudes` devolvió HTTP 202. La consulta devolvió HTTP 200 con estado `pagada` y 450 centavos. Repetir la misma solicitud conservó el pago y la compra, y el saldo pasó de cero a cuatro puntos una sola vez. |
+| Reportes GraphQL | El inicio de sesión del administrador y las dos consultas autenticadas, `ventas` y `recompensasMasCanjeadas`, devolvieron HTTP 200. |
+| MCP autenticado | `initialize`, `tools/list` y la llamada a `listar_recompensas` devolvieron HTTP 200. El listado incluyó cinco herramientas. |
+| WebSocket | Dos clientes iniciaron sesión y se conectaron por WSS. Al confirmar un canje llegó `estado_cambiado` al dueño. El otro cliente no recibió ese aviso en los cinco segundos observados. Una petición a `/ws` sin token devolvió HTTP 401. |
+| Límite de login | Cinco solicitudes con una cuenta ficticia devolvieron HTTP 401. Las dos siguientes devolvieron HTTP 429 con `Retry-After: 57`. Véase [rafaga.txt](despliegue/rafaga.txt). |
+| Analítica web | Cloudflare Web Analytics quedó configurado para el dominio público. El fragmento de medición aparece en el HTML publicado. Brave bloqueó el script durante la primera visita técnica. |
 
-Guardar CORS permitido/ajeno y ráfaga de login cambiando X-Forwarded-For como indica la guía. El sexto intento local da 429; en Render debe seguir contando la IP fiable. Comprobar /salud de API/Pagos, WSS con dos clientes, las dos consultas GraphQL, las dos IA reales, el 503 del proveedor fallando y el 429 de la cuota.
+El recorrido de compra incluyó registro HTTP 201, inicio de sesión HTTP 200 y consulta del saldo propio HTTP 200. Los datos fueron ficticios y se excluyen del embudo de campaña.
+
+| Petición de la secuencia original | Local verificado | En Render |
+| --- | --- | --- |
+| Ruta protegida sin sesión | 401 | 401 en `GET /canjes` |
+| Login con cuenta dedicada | 200 | 200 con la cuenta ficticia de la compra |
+| Consulta de canje propio | 200 | 200 |
+| Cambio con rol cliente | 403 | 403 |
+| Cambio válido con administrador | 200 | 200 |
+| Transición prohibida | 422 | 422 |
+
+Quedan pendientes las pruebas con ambos proveedores reales, el manejo de su fallo y la cuota de IA. También están pendientes la demostración desde Inspector o Claude, la confirmación de la visita en el panel de Cloudflare, las métricas sociales y las pruebas de usabilidad con participantes reales.
 
 Pagos puede dormirse en el plan gratuito según la guía: abrir /salud antes de la demostración y esperar que despierte. No instalar un servicio que lo despierte continuamente. La latencia de arranque de la plataforma no es el tiempo de procesamiento del modelo; ensayar con servicios ya despiertos.
 
 ## Despliegue
 
-- API: pendiente de URL real.
-- Pagos: pendiente de URL real.
-- Cliente y contrato: pendientes de URL real.
-- MCP: pendiente de URL de la API + /mcp.
-- Bases y región: pendientes de configuración real de Neon.
+- API [salud](https://lealcafe-api.onrender.com/salud).
+- Pagos [salud](https://lealcafe-pagos.onrender.com/salud).
+- [Cliente](https://lealcafe-web.onrender.com) y [contrato](https://lealcafe-web.onrender.com/docs/api.html).
+- MCP [`/mcp`](https://lealcafe-api.onrender.com/mcp), con la [salud de la API](https://lealcafe-api.onrender.com/salud) según la guía 3.
+- Neon, AWS `us-east-1`, bases `neondb` y `lealcafe_pagos`.
+- Render sigue vinculado a `despliegue`. El paso a la rama principal queda pendiente de la revisión final.
 
 ### D1 · Dónde y por qué
 
-Se prepara la API/MCP y Pagos como servicios Docker de Render, el cliente/contrato como sitio estático y las bases separadas en Neon, siguiendo el docente. No se elige la base gratuita temporal de Render para el producto.
+La API/MCP y Pagos son servicios Docker de Render. El cliente y el contrato están en un sitio estático y las dos bases de Neon conservan los datos entre despliegues.
 
 ### D2 · Las variables
 

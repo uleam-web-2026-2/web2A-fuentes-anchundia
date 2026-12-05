@@ -1,0 +1,10 @@
+Comprobacion operativa del 5 de diciembre de 2026.
+POST https://lealcafe-api.onrender.com/login con una cuenta ficticia y sin sesion.
+
+Intento 1: HTTP 401
+Intento 2: HTTP 401
+Intento 3: HTTP 401
+Intento 4: HTTP 401
+Intento 5: HTTP 401
+Intento 6: HTTP 429 | Retry-After: 57
+Intento 7: HTTP 429 | Retry-After: 57

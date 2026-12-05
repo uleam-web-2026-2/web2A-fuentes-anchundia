@@ -1,0 +1,14 @@
+Comprobacion operativa del 5 de diciembre de 2026.
+API: https://lealcafe-api.onrender.com
+
+OPTIONS /canjes/1/estado con Origin: https://lealcafe-web.onrender.com
+HTTP 200
+Access-Control-Allow-Origin: https://lealcafe-web.onrender.com
+Access-Control-Allow-Methods: PATCH
+Access-Control-Allow-Headers: Authorization, Content-Type
+
+OPTIONS /canjes/1/estado con Origin: https://example.com
+HTTP 200
+Access-Control-Allow-Origin: (ausente)
+Access-Control-Allow-Methods: (ausente)
+Access-Control-Allow-Headers: (ausente)

@@ -54,11 +54,13 @@ go -C pagos test -mod=readonly ./...
 
 Sin esas variables, las pruebas correspondientes se marcan omitidas; no se consideran verificadas. Los resultados reales, herramientas y límites están en [pruebas-y-seguridad.md](docs/hito3/pruebas-y-seguridad.md).
 
-Para govulncheck, ejecutarlo dentro de **cada** módulo. Para secretos, `gitleaks dir . --redact --config .gitleaks.toml`. El workflow añade PostgreSQL de servicio para CI; falta su ejecución real en el repositorio de la organización.
+Para govulncheck, ejecutarlo dentro de **cada** módulo. Para secretos, `gitleaks dir . --redact --config .gitleaks.toml`. El workflow con PostgreSQL de servicio pasó para el commit desplegado `64fae86` en `hito3`. [Verificación del Hito 3](https://github.com/uleam-web-2026-2/web2A-fuentes-anchundia/actions/runs/47469945074)
 
 ## Publicación y evidencias
 
-Sigue [docs/despliegue.md](docs/despliegue.md), basado en Render/Neon de la guía. La preparación está hecha; no se ha desplegado ni hecho push. Las URLs, cuentas públicas de demostración, claves reales, analítica y cinco personas están pendientes.
+Render publica la rama `despliegue`. Están disponibles el [cliente](https://lealcafe-web.onrender.com), la [API](https://lealcafe-api.onrender.com/salud), [Pagos](https://lealcafe-pagos.onrender.com/salud), [MCP](https://lealcafe-api.onrender.com/mcp) y el [contrato](https://lealcafe-web.onrender.com/docs/api.html). La compra ficticia con origen `ref=prueba` se confirmó por USD 4,50 y acreditó cuatro puntos una sola vez. Las verificaciones y la configuración de Neon están en [docs/despliegue.md](docs/despliegue.md).
+
+El administrador dedicado se creó con acceso privado. Cloudflare Web Analytics está instalado. Quedan pendientes la confirmación de la visita en el panel, las métricas de campaña, las cinco pruebas con participantes reales, las pruebas públicas de ambos proveedores de IA y la demostración en el asistente externo. El paso a la rama principal queda pendiente de la revisión final.
 
 El guion debe subirse **antes** de la primera prueba humana. Usa exclusivamente P1–P5 en evidencia y los formatos de docs/hito3/pruebas/. La publicación social requiere la analítica instalada y comprobada de antemano. No crear prediccion.md antes de recibir el cambio real del profesor.
 

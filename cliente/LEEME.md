@@ -2,7 +2,7 @@
 
 Se conserva el cliente HTML/CSS/JavaScript recibido. `hito3.js` añade reportes administrativos, recomendaciones e información de perfil/sucursal con las clases CSS existentes. El token sigue en memoria y los paneles se retiran al salir.
 
-Local: [http://localhost:5173](http://localhost:5173/?ref=prueba) con los tres Compose indicados en README_HITO3.md. Publicado: **pendiente de URL real**, no se inventa un enlace.
+El cliente está en [LealCafé web](https://lealcafe-web.onrender.com) y el contrato en [Redoc](https://lealcafe-web.onrender.com/docs/api.html). Para desarrollo, abre [el cliente local](http://localhost:5173/?ref=prueba) con los tres Compose indicados en README_HITO3.md.
 
 Cliente: crear cuenta, iniciar sesión, comprar con cupón/tarjeta simulada, consultar puntos, solicitar canje y consultar recomendaciones. Administrador: pagos, canjes, venta de mostrador, puntos y reportes. No usar tarjetas reales.
 

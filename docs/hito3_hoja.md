@@ -1,22 +1,22 @@
 # Hito 3 · LealCafé
 
-Borrador de trabajo del Hito 3. Este corte local abarca el cliente web y la compra simulada desde la solicitud hasta su resultado.
+Hoja del Hito 3 con las direcciones públicas y las comprobaciones de la compra simulada desde la solicitud hasta el resultado.
 
 ## 1. Direcciones y acceso
 
-Estado: implementación local verificada; publicación externa pendiente de autorización y configuración real. No hay direcciones públicas inventadas.
+Render publica la rama `despliegue`. API y Pagos responden HTTP 200 en `/salud`. La portada, el contrato, la privacidad y la imagen social también se comprobaron con HTTPS.
 
 | Pieza | Local con Compose completo | HTTPS publicado |
 | --- | --- | --- |
-| API | http://localhost:8080 | Pendiente |
-| Pagos | http://localhost:8081 | Pendiente |
-| Cliente | http://localhost:5173 | Pendiente |
-| MCP | http://localhost:8080/mcp; salud en /salud de la API | Pendiente |
-| Contrato | http://localhost:5173/docs/api.html con el complemento Compose | Pendiente |
-| Registro | Cliente /#cuenta; API POST /registro | Pendiente |
-| Privacidad | /privacidad.html en el cliente | Pendiente |
+| API | http://localhost:8080 | [Salud de la API](https://lealcafe-api.onrender.com/salud) |
+| Pagos | http://localhost:8081 | [Salud de Pagos](https://lealcafe-pagos.onrender.com/salud) |
+| Cliente | http://localhost:5173 | [LealCafé web](https://lealcafe-web.onrender.com) |
+| MCP | http://localhost:8080/mcp; salud en /salud de la API | [`/mcp`](https://lealcafe-api.onrender.com/mcp), con la [salud de la API](https://lealcafe-api.onrender.com/salud) según la guía 3 |
+| Contrato | http://localhost:5173/docs/api.html con el complemento Compose | [Contrato OpenAPI en Redoc](https://lealcafe-web.onrender.com/docs/api.html) |
+| Registro | Cliente /#cuenta; API POST /registro | [Crear cuenta](https://lealcafe-web.onrender.com/#cuenta) |
+| Privacidad | /privacidad.html en el cliente | [Privacidad](https://lealcafe-web.onrender.com/privacidad.html) |
 
-Las cuentas sintéticas locales son cliente y cliente2 (rol cliente, personas distintas) y admin (administrador), creadas por la semilla solo con DEMO_DATA=true. Las contraseñas se configuran en el entorno privado y no se publican aquí. Las cuentas dedicadas de la demostración pública y su acceso para el docente están pendientes; no usar cuentas personales.
+Las cuentas sintéticas locales son cliente y cliente2 (rol cliente, personas distintas) y admin (administrador), creadas por la semilla solo con DEMO_DATA=true. Las contraseñas se configuran en el entorno privado. En Neon se creó un administrador dedicado y su acceso se conserva en privado. El acceso de demostración para el docente queda pendiente de coordinación. La prueba publicada de compra usó una cuenta ficticia con `ref=prueba`.
 
 Petición de cambio de estado: administrador, `PATCH /canjes/{id}/estado`, cuerpo `{"estado":"confirmado"}` o `{"estado":"cancelado"}`. Usar un canje solicitado real del ensayo. Un cliente en esa misma ruta recibe 403. Sin token, una ruta protegida recibe 401.
 
@@ -48,6 +48,8 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 Los formularios muestran el mensaje de la API cuando una validación específica impide completar la acción. La página `/privacidad.html` es estática.
 
 En la comprobación local con PostgreSQL se creó una cuenta de prueba desde el navegador, se verificaron ambos roles y se comprobó el aviso de pago con el trabajador detenido y reiniciado. El cupón dejó el cobro en USD 4,50 y acreditó cuatro puntos. El rechazo mantuvo el saldo. También se registró una venta de mostrador y se confirmó un canje, con aviso y saldo actualizado en la pantalla del cliente.
+
+En Render se verificó por HTTP el registro, la sesión y una compra simulada con `BIENVENIDA10`. La solicitud devolvió HTTP 202 y la consulta devolvió HTTP 200 con estado `pagada` y monto de USD 4,50. Repetir la misma solicitud conservó el pago y la compra. El saldo pasó de cero a cuatro puntos una sola vez. La validación completa de las pantallas de ambos roles y la evaluación de usabilidad siguen pendientes en publicación.
 
 ### Ampliación integrada con autorización
 
@@ -159,6 +161,8 @@ Variables ilustrativas: `{"desde":"2026-12-01","hasta":"2026-12-03"}`. Las fecha
 
 El esquema está en docs/esquema.graphql. Profundidad máxima 8 y complejidad máxima 200 sobre el árbol sintáctico, incluidas expansiones de fragmentos. El esquema es plano: no permite anidación arbitraria; el ensayo de complejidad envía 201 alias de un reporte para superar el límite. Prueba: TestGraphQLRechazaComplejidadFragmentosYCiclos. Rechaza también ciclos de fragmentos y más de una operación por petición.
 
+En Render se inició sesión con el administrador dedicado y se comprobó que ambas consultas autenticadas devolvieran HTTP 200.
+
 ## 7. La IA
 
 Función: recomendar recompensas del catálogo según los puntos actuales. Cliente autenticado, `POST /recompensas/recomendar`, cuerpo `{"texto":"Quiero una recompensa de café"}`. La respuesta devuelve saldo, recomendada_id y opciones con puntos_faltantes/puede_canjear. No guarda canjes ni modifica puntos; identificadores ajenos al catálogo se rechazan.
@@ -177,11 +181,11 @@ MCP: /mcp dentro de la API, SDK oficial v1.8.0, Streamable HTTP. Acepta Bearer o
 | solicitar_canje | Solicita a nombre del actor | Sí | `{"recompensa_id":1,"sucursal_id":1}` | Solo cliente; reglas de saldo y sucursal existentes |
 | cambiar_estado_canje | Confirma o cancela | Sí | `{"id":1,"estado":"confirmado"}` | Solo administrador; transición inválida 422 |
 
-Los identificadores del ejemplo deben sustituirse por registros existentes del ensayo. Las herramientas llaman al servicio, no a la base. Inspector/Claude y una acción en lenguaje natural sobre la publicación: pendientes. Procedimiento en docs/hito3/mcp.md.
+Los identificadores del ejemplo deben sustituirse por registros existentes del ensayo. Las herramientas llaman al servicio, no a la base. En Render se verificaron por HTTP `initialize`, `tools/list` con cinco herramientas y una llamada autenticada a `listar_recompensas`. Queda pendiente la demostración desde Inspector o Claude y una acción en lenguaje natural. Procedimiento en docs/hito3/mcp.md.
 
 ## 8. El embudo
 
-Publicación real: **pendiente**. Analítica preparada: Cloudflare Web Analytics, permitido por el apartado 3.4; identificador real y verificación de carga pendientes. No se ha publicado en ninguna red ni se han inventado visitas.
+El cliente ya está publicado con Cloudflare Web Analytics. El fragmento está presente en el HTML público y queda pendiente confirmar la primera visita en el panel. La campaña social y sus métricas siguen pendientes.
 
 Se persiste el primer origen reconocido en el navegador sin guardar JWT. La tabla eventos_conversion guarda origen, llegada_en, registro_en y operacion_en. La asociación usa el cliente del token y la fecha/origen del registro. Solo un cambio a pagada con BIENVENIDA10 registra conversión; los rechazos no cuentan, y se conserva la primera conversión por cliente.
 
@@ -191,7 +195,7 @@ Se persiste el primer origen reconocido en el navegador sin guardar JWT. La tabl
 | Registros | Pendiente | Referencia externa pendiente | No aplica |
 | Usuarios que completaron con cupón | Pendiente | Debe haber al menos esas visitas | Debe haber al menos esos clics |
 
-La consulta de conteo excluye origen prueba. El equipo y el curso no cuentan como usuarios reales: los ensayos se hacen en bases separadas. Las capturas y fechas reales van en docs/hito3/red_social/. Las plantillas de cinco personas, aún sin respuestas, están en docs/hito3/pruebas/.
+La consulta de conteo excluye el origen `prueba`, incluida la compra simulada verificada en Render. Los ensayos locales se hicieron en bases separadas. El equipo y el curso no cuentan como usuarios reales. Las capturas y fechas reales van en docs/hito3/red_social/. Las plantillas de cinco personas, aún sin respuestas, están en docs/hito3/pruebas/.
 
 ## 9. El cambio anunciado
 
@@ -204,19 +208,19 @@ Enlace al PR: pendiente.
 
 ## 10. Recuadro de cumplimiento
 
-- ☐ Todo publicado con HTTPS.
+- ☑ API, Pagos, cliente, contrato y MCP publicados con HTTPS. MCP comparte la salud de la API.
 - ☑ Contrato canónico nuevo sin «(plan)», validado localmente sin errores ni avisos.
 - ☐ Cliente completo de los dos roles verificado en publicación; sí probado localmente con navegador y datos sintéticos.
 - ☐ Cinco pruebas con sus cambios reales.
 - ☐ Embudo medido con analítica de un tercero.
 - ☑ Pagos aparte, con su cola, verificado en entorno local aislado.
 - ☑ Pendiente con Pagos caído y cobro una sola vez, verificado localmente.
-- ☑ WebSocket con sesión e aislamiento, verificado localmente.
-- ☑ Reportes GraphQL con límite, verificados localmente con PostgreSQL.
-- ☑ 401, 403, CORS y 429 verificados localmente; falta repetir desde Render.
+- ☑ WebSocket con sesión y aislamiento, verificado en Render con dos clientes y la confirmación de un canje.
+- ☑ Los dos reportes GraphQL autenticados respondieron en Render. El límite se verificó localmente con PostgreSQL.
+- ☑ 401, 403, CORS y 429 verificados desde Render. Véanse [comprobaciones del despliegue](despliegue.md#5-comprobaciones-desde-fuera).
 - ☐ IA desde servidor con dos proveedores reales; adaptadores y manejo de fallos probados con proveedores falsos.
-- ☐ MCP publicado y demostrado en asistente; permisos y transporte probados localmente.
+- ☐ MCP publicado con HTTP 401 sin sesión y cinco herramientas visibles con sesión. Pendiente la demostración en un asistente. Permisos y transporte probados localmente.
 - ☐ PR del cambio con predicción previa.
-- ☐ Integración continua real en GitHub en verde; workflow preparado y verificaciones locales ejecutadas.
+- ☑ El commit desplegado `64fae86` pasó [CI](https://github.com/uleam-web-2026-2/web2A-fuentes-anchundia/actions/runs/47469945154) y [Verificación del Hito 3](https://github.com/uleam-web-2026-2/web2A-fuentes-anchundia/actions/runs/47469945074) en la rama `hito3`.
 
 Las marcas locales no declaran cumplidas las comprobaciones públicas o humanas. Véanse auditoria.md y pruebas-y-seguridad.md.
