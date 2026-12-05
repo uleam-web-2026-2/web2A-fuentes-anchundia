@@ -68,7 +68,27 @@ function iniciarExtrasHito3(account) {
     });
     document.querySelector("#panel-admin").append(section);
   } else {
-    return;
+    section.id = "asistente-hito3";
+    title.textContent = "Elige tu recompensa";
+    const input = field("Cuéntanos qué te gustaría disfrutar", "texto", "text");
+    input.maxLength = 300;
+    button.textContent = "Recomendar recompensa";
+    output.textContent = "Cuéntanos qué recompensa te gustaría disfrutar.";
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault(); button.disabled = true; output.textContent = "Consultando recomendaciones…";
+      try {
+        const result = await pedir("/recompensas/recomendar", { metodo: "POST", cuenta: account, cuerpo: { texto: input.value } });
+        output.replaceChildren();
+        if (!result.opciones.length) output.textContent = "No hay recompensas disponibles en este momento.";
+        for (const r of result.opciones) {
+          const p = document.createElement("p");
+          p.textContent = `${r.id === result.recomendada_id ? "Recomendada: " : ""}${r.nombre} · ${r.puede_canjear ? "Puedes canjearla" : `Te faltan ${r.puntos_faltantes} puntos`}`;
+          output.append(p);
+        }
+      } catch (error) { if (sesion === account) output.textContent = detalleError(error, "El asistente no está disponible. Puedes consultar el catálogo."); }
+      finally { button.disabled = false; }
+    });
+    document.querySelector("#panel-cliente").append(section);
   }
   form.append(button); section.append(title, form, output);
 }
