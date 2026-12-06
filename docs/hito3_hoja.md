@@ -223,7 +223,7 @@ La [predicción](hito3/prediccion.md) se publicó sola en el commit `ca179ab`. E
 | `fidelizacion/resultado_pago_gorm.go` | No | Sí | El consumidor de tarjeta debía aplicar el mismo orden de bloqueo que las nuevas transiciones. |
 | `transporte/pagos_http_hito3.go` | No | Sí | La consulta HTTP existente debía mostrar el estado del pedido y el vencimiento. |
 
-Coincidieron 10 de 12 archivos tocados y 10 de 11 archivos previstos. Se actualizó también `docs/openapi.yaml`, que queda fuera del conteo.
+Coincidieron 10 de 12 archivos tocados (83,3 %) y 10 de 11 archivos previstos (90,9 %). Se actualizó también `docs/openapi.yaml`, que queda fuera del conteo. La base de la medición es `a58b28d`, el último push a `main` antes del corte. Al comparar esa base con el marcador para estos 12 archivos, se registran 561 líneas agregadas y 67 borradas. La comparación incluye los cambios del catálogo en `solicitud_pago.go`, `pagos_http_hito3.go` y `rutas_http_hito3.go`, que también tocó esta etapa.
 
 [Pull request #1 · Cambio del cliente](https://github.com/uleam-web-2026-2/web2A-fuentes-anchundia/pull/1)
 

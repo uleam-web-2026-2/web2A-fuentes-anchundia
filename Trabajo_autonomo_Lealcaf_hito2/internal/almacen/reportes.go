@@ -12,16 +12,19 @@ type Reportes struct{ DB *sql.DB }
 func (a Reportes) Ventas(ctx context.Context, desde, hasta time.Time, estado string) ([]reportes.Venta, error) {
 	// El total por fecha y estado se conserva. El desglose identifica el método
 	// de cada compra, incluso las del mostrador que no tienen solicitud de pago.
+	// Las bases anteriores a los pagos manuales pueden carecer de estos campos.
+	// Extraerlos de la fila como JSON devuelve NULL cuando la columna no existe.
 	const consulta = `WITH operaciones AS (
 	 SELECT c.fecha, 'pagada'::text AS estado, round(c.total::numeric * 100)::bigint AS centavos,
-	  COALESCE(p.metodo, 'mostrador') AS metodo
-	 FROM compras c LEFT JOIN solicitudes_pago p ON p.compra_id = c.id AND p.estado = 'pagada'
+	  COALESCE(to_jsonb(p)->>'metodo', 'mostrador') AS metodo
+	 FROM compras c LEFT JOIN solicitudes_pago p
+	  ON (to_jsonb(p)->>'compra_id')::bigint = c.id AND p.estado = 'pagada'
 	 WHERE c.fecha >= $1 AND c.fecha < $2
 	 UNION ALL
 	 SELECT fecha, CASE WHEN estado = 'pendiente' AND
-	  fecha + CASE metodo WHEN 'efectivo' THEN interval '2 hours' WHEN 'deuna' THEN interval '24 hours' END <= CURRENT_TIMESTAMP
-	  THEN 'vencida' ELSE estado END, 0::bigint, metodo
-	 FROM solicitudes_pago
+	  fecha + CASE to_jsonb(p)->>'metodo' WHEN 'efectivo' THEN interval '2 hours' WHEN 'deuna' THEN interval '24 hours' END <= CURRENT_TIMESTAMP
+	  THEN 'vencida' ELSE estado END, 0::bigint, COALESCE(to_jsonb(p)->>'metodo', 'tarjeta')
+	 FROM solicitudes_pago p
 	 WHERE fecha >= $1 AND fecha < $2 AND estado <> 'pagada'
 	) SELECT to_char(fecha AT TIME ZONE 'America/Guayaquil','YYYY-MM-DD'), estado, metodo,
 	 count(*), sum(centavos) FROM operaciones WHERE ($3 = '' OR estado = $3)
