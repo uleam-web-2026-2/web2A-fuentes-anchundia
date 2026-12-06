@@ -203,12 +203,53 @@ La consulta de conteo excluye el origen `prueba`, incluida la compra simulada ve
 
 ## 9. El cambio anunciado
 
-Pendiente del pedido real que el documento sitúa el 6 de diciembre a las 08:00. No se ha creado prediccion.md ni una implementación anticipada. Tras recibir el pedido, primero commit propio con predicción; después rama cambio-del-cliente, aceptación y PR «Cambio del cliente» hacia la principal antes del lunes 7 a las 23:59.
+El registro que se paga es el pedido identificado por `solicitud_id` para cada cliente. `pago_id` identifica un intento. Si un pago manual vence, el mismo pedido admite un intento nuevo. Si se cancela con el pago pendiente, ese intento queda anulado y el pedido permanece cancelado.
 
-| Predicho | Tocado de verdad | Motivo de diferencia |
-| --- | --- | --- |
+La [predicción](hito3/prediccion.md) se publicó sola en el commit `ca179ab`. El commit `4c007af` marca el fin de los criterios 8 y 9. El trabajo de DeUna va después de ese marcador.
 
-Enlace al PR: pendiente.
+| Archivo (relativo a `Trabajo_autonomo_Lealcaf_hito2/internal/`) | Predicho | Tocado hasta el marcador | Motivo |
+| --- | --- | --- | --- |
+| `fidelizacion/pago_manual.go` | Sí | Sí | Reglas de efectivo y cancelación. |
+| `fidelizacion/pago_manual_gorm.go` | Sí | Sí | Transacciones para intentos y cambios de estado. |
+| `fidelizacion/repositorio.go` | Sí | Sí | Operaciones que usa el servicio. |
+| `fidelizacion/solicitud_pago.go` | Sí | Sí | Identidad del pedido y del intento. |
+| `fidelizacion/solicitud_pago_gorm.go` | Sí | Sí | Reintento con tarjeta y consulta del pedido. |
+| `fidelizacion/resultado_pago.go` | Sí | Sí | Ignorar resultados tardíos y reutilizar el aviso de pago. |
+| `fidelizacion/db.go` | Sí | Sí | Migración del índice y de las solicitudes existentes. |
+| `fidelizacion/permisos.sql` | Sí | No | Los criterios 8 y 9 usan los permisos ya concedidos. |
+| `transporte/pago_manual_http.go` | Sí | Sí | Solicitar, confirmar y cancelar. |
+| `transporte/rutas_http_hito3.go` | Sí | Sí | Registro de rutas y roles. |
+| `transporte/pago_manual_http_test.go` | Sí | Sí | Pruebas de aceptación de efectivo y cancelación. |
+| `fidelizacion/resultado_pago_gorm.go` | No | Sí | El consumidor de tarjeta debía aplicar el mismo orden de bloqueo que las nuevas transiciones. |
+| `transporte/pagos_http_hito3.go` | No | Sí | La consulta HTTP existente debía mostrar el estado del pedido y el vencimiento. |
+
+Coincidieron 10 de 12 archivos tocados y 10 de 11 archivos previstos. Se actualizó también `docs/openapi.yaml`, que queda fuera del conteo.
+
+Enlace al PR: pendiente de apertura.
+
+### Demostración con Compose
+
+En el ensayo local con Docker Compose y PostgreSQL se comprobó la confirmación por WebSocket, el reintento de DeUna vencido y el reporte con DeUna, efectivo, tarjeta y mostrador.
+
+1. Como cliente, enviar `POST /compras/solicitudes/deuna` con `solicitud_id`, `sucursal_id` y `producto`. Mostrar `referencia`, `estado` y `estado_pedido`.
+2. Conectar `/ws` con el token de ese cliente. Como administrador, enviar `POST /compras/solicitudes/{pago_id}/confirmar-deuna` con `{"comprobante":"FICTICIO-0001"}`. Mostrar el pedido pagado y el aviso `pago_aprobado`.
+3. Consultar un segundo intento DeUna preparado con fecha local de hace más de 24 horas. Confirmar que figura vencido y repetir la solicitud conservando su `solicitud_id`. Mostrar el nuevo `pago_id`.
+4. Como administrador, consultar `POST /graphql` y mostrar el desglose por medio. Cambiar las fechas por el día del ensayo en Ecuador.
+
+```graphql
+{
+  ventas(desde: "2026-12-06", hasta: "2026-12-06", estado: "pagada") {
+    fecha
+    cantidad
+    totalCentavos
+    porMedio {
+      metodo
+      cantidad
+      totalCentavos
+    }
+  }
+}
+```
 
 ## 10. Recuadro de cumplimiento
 
