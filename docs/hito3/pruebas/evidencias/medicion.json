@@ -1,0 +1,9 @@
+{
+  "entorno": "Chromium con API, Pagos y PostgreSQL locales",
+  "antes_sin_ws_ms": 4434,
+  "despues_sin_ws_ms": 1361,
+  "despues_con_ws_disponible_ms": 2379,
+  "comprobante": "PASS",
+  "foto": "PASS",
+  "rechazo_sin_comprobante_ni_puntos": "PASS"
+}

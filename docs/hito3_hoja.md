@@ -185,17 +185,19 @@ Los identificadores del ejemplo deben sustituirse por registros existentes del e
 
 ## 8. El embudo
 
-El cliente ya está publicado con Cloudflare Web Analytics. El fragmento está presente en el HTML público y queda pendiente confirmar la primera visita en el panel. La campaña social y sus métricas siguen pendientes.
+El cliente está publicado con Cloudflare Web Analytics. El 5 de diciembre de 2026, el panel del sitio mostraba 7 visitas y 7 vistas de página en las últimas 24 horas. La [comprobación inicial de Cloudflare](hito3/red_social/evidencias.md#comprobación-inicial-de-cloudflare) precede al registro de las métricas de la campaña social.
+
+La campaña ya tiene una [publicación pública en Facebook](https://www.facebook.com/permalink.php?story_fbid=pfbid02jTNLvpnCwKAcMCym6fDLQUDdxRjyCVkj1ko6oCmSucLDWFgXMbD5sy3rigcx9CZil&id=61597358725830) que enlaza al cliente con `?ref=facebook`. Las [métricas y capturas de la campaña](hito3/red_social/evidencias.md#publicación-y-métricas-de-campaña) corresponden a la consulta del 6 de diciembre.
 
 Se persiste el primer origen reconocido en el navegador sin guardar JWT. La tabla eventos_conversion guarda origen, llegada_en, registro_en y operacion_en. La asociación usa el cliente del token y la fecha/origen del registro. Solo un cambio a pagada con BIENVENIDA10 registra conversión; los rechazos no cuentan, y se conserva la primera conversión por cliente.
 
 | Desde la publicación hasta el cierre | Base propia | Analítica externa | Red social |
 | --- | --- | --- | --- |
-| Llegadas | Pendiente | Pendiente | Clics pendientes |
-| Registros | Pendiente | Referencia externa pendiente | No aplica |
-| Usuarios que completaron con cupón | Pendiente | Debe haber al menos esas visitas | Debe haber al menos esos clics |
+| Llegadas y visitas | 1 llegada atribuida a Facebook | 4 visitas con referente Facebook de 12 totales | 2 clics en el enlace |
+| Registros | 0 | — | — |
+| Usuarios que completaron con cupón | 0 | — | — |
 
-La consulta de conteo excluye el origen `prueba`, incluida la compra simulada verificada en Render. Los ensayos locales se hicieron en bases separadas. El equipo y el curso no cuentan como usuarios reales. Las capturas y fechas reales van en docs/hito3/red_social/. Las plantillas de cinco personas, aún sin respuestas, están en docs/hito3/pruebas/.
+La consulta de conteo excluye el origen `prueba`, incluida la compra simulada verificada en Render. Los ensayos locales se hicieron en bases separadas. El equipo y el curso no cuentan como usuarios reales. Las capturas y fechas de campaña van en docs/hito3/red_social/. Se registraron las [cinco respuestas SUS](hito3/pruebas/sus.md) y los [resultados comunicados por el equipo](hito3/pruebas/resultados.md). Las mejoras derivadas de los comentarios se detallan en el [registro de problemas](hito3/pruebas/problemas.md).
 
 ## 9. El cambio anunciado
 

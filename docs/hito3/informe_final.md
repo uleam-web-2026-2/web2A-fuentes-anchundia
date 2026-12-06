@@ -1,6 +1,6 @@
 # Informe de avance integrado · Hito 3 LealCafé
 
-Fecha de revisión: 4 de diciembre de 2026, Ecuador. **La implementación local está integrada y verificada; la entrega académica completa todavía depende de publicación y evidencia real.**
+Revisión actualizada el 6 de diciembre de 2026. **LealCafé está publicado, la campaña de Facebook está activa y se recibieron cinco respuestas SUS.** Se probaron en local tres mejoras de usabilidad y se recopilaron los datos de Facebook, Cloudflare y la base de LealCafé.
 
 Al cerrar la sesión se detuvieron los servicios temporales de auditoría, conservando volúmenes y respaldo. No queda el entorno de ensayo ocupando los puertos del proyecto. Registros: `.hito3-auditoria/detencion-ensayo.txt` y `detencion-postgres.txt`. Para iniciar el proyecto se siguen los pasos del README_HITO3.
 
@@ -15,7 +15,7 @@ Se analizaron los cinco PDF del docente (72 páginas), los tres ZIP de código p
 - Asistente de recompensas con interfaz Modelo, Gemini/Groq por entorno, salida validada contra catálogo, cálculo del servidor, timeout máximo de 4 s y cuota predeterminada de 10/h por cuenta.
 - Cinco herramientas MCP oficiales, incluidas dos escrituras, en /mcp de la misma API y el mismo servicio/hub WS. Permisos de negocio compartidos; sin persistencia directa en herramientas.
 - Frontera HTTP activa en paquete nuevo sin importar ORM/SQL. Se conservan los archivos antiguos; no se hizo una sustitución del proyecto del compañero.
-- Embudo de origen, llegada, registro y primera conversión válida con cupón; migración adicional y permisos mínimos. Configuración de analítica preparada, todavía sin identificador real.
+- Embudo de origen, llegada, registro y primera conversión válida con cupón; migración adicional y permisos mínimos. Cloudflare Web Analytics mide las visitas del sitio publicado.
 - Frontend con las clases y diseño existentes, perfil/sucursal, asistente y reportes; contrato canónico/HTML, documentación de despliegue, hoja, ocho decisiones, privacidad y workflow CI.
 - Correcciones acotadas de aviso rechazado, consumo de mensajes inválidos y versiones de seguridad, con pruebas que conservan compatibilidad.
 
@@ -25,13 +25,19 @@ El [registro de conservación](conservacion.md) lista los originales modificados
 
 Las [pruebas y seguridad](pruebas-y-seguridad.md) contienen cifras, herramientas, resultados y limitaciones. Hay PostgreSQL, API/Pagos y cliente reales en el entorno aislado; los proveedores IA del ensayo son simulados. Las vulnerabilidades alcanzables finales son cero; el análisis de backend conserva avisos no alcanzables en módulos requeridos. Ninguna prueba local se presenta como CI de GitHub o evidencia pública.
 
+## Despliegue y analítica
+
+La API, Pagos, MCP y el cliente web están publicados. Las comprobaciones de la compra con cupón, WebSocket, GraphQL y acceso figuran en el [registro de despliegue](../despliegue.md#5-comprobaciones-desde-fuera).
+
+El [reporte de Cloudflare del 5 al 6 de diciembre de 2026](red_social/cloudflare-reporte-corte.pdf) muestra **12 visitas**, de las cuales **4 tenían a Facebook como referente**. La [evidencia de la campaña](red_social/evidencias.md) reúne esas cifras, los 2 clics del post y los conteos de la base con los límites de cada medición.
+
 ## Lo que falta para entregar al ingeniero
 
-1. Vincular el repositorio real de la organización, registrar colaboración y declaración de Codex y ejecutar el workflow en GitHub. No se hizo push, commit, merge ni PR en esta carpeta.
-2. Configurar credenciales y servicios reales Render/Neon y desplegar conforme a [la guía adaptada](../despliegue.md); aplicar la migración nueva sobre la base elegida solo con autorización. Completar las URLs reales en la hoja y verificar HTTPS, WSS, contrato, CORS, IP y roles desde fuera.
-3. Probar Gemini y Groq con claves del servidor, activar Cloudflare y verificarlo antes de la publicación; configurar URL absoluta de la imagen OG. Probar la acción MCP desde un asistente en lenguaje natural con aviso visible.
-4. Subir el guion antes de la primera prueba y evaluar cinco personas reales ajenas al curso: consentimiento, diez respuestas SUS, tiempos y observaciones. Corregir al menos tres problemas realmente observados y documentar commits/capturas antes/después. Las tablas permanecen vacías a propósito.
-5. Publicar con autorización el enlace social con origen y reunir métricas/capturas de las tres fuentes en el mismo intervalo. No se inventaron usuarios ni conversiones.
+1. Integrar la entrega en `main`, apuntar Render a esa rama y comprobar GitHub Actions y el despliegue del commit final.
+2. Confirmar las pantallas publicadas de ambos roles y preparar las cuentas de demostración para el verificador.
+3. Configurar las claves de Gemini y Groq en Render y probar ambos proveedores, el manejo de fallos y la cuota. Demostrar una acción MCP desde un asistente en lenguaje natural con aviso visible.
+4. Las [cinco respuestas SUS](pruebas/sus.md) promedian 64/100. Los [resultados](pruebas/resultados.md) documentan que las cinco personas eran ajenas al curso. El equipo no dispone de los tiempos ni de un registro del consentimiento de esas sesiones. Las tres mejoras, su commit y sus capturas se detallan en el [registro de problemas](pruebas/problemas.md).
+5. En la [medición de la campaña de Facebook](red_social/evidencias.md) queda por confirmar la hora exacta de la publicación para igualar los tres intervalos.
 6. Cuando se publique el pedido real anunciado para el 6 de diciembre a las 08:00, escribir y subir primero la predicción; después implementar en cambio-del-cliente y abrir el PR requerido para el 7 a las 23:59. No se adelantó un pedido todavía desconocido.
 
 ## Para correr y defender
