@@ -88,6 +88,27 @@ function mostrarReportesHito3(account) {
   const output = nodo("div", "", "admin-reportes");
   const button = nodo("button", "Consultar reportes", "boton boton-oscuro");
   button.type = "submit";
+  const guardar = nodo("button", "Guardar como PDF", "boton boton-borde");
+  guardar.type = "button";
+  guardar.hidden = true;
+  let periodo;
+  const invalidarReporte = () => {
+    periodo = null;
+    guardar.hidden = true;
+    output.replaceChildren();
+  };
+  form.addEventListener("input", () => {
+    invalidarReporte();
+    status.textContent = "Consulta el nuevo periodo para ver los resultados.";
+  });
+  guardar.addEventListener("click", () => {
+    if (sesion !== account || !periodo) return;
+    const informe = nodo("section", "", "reporte-impresion");
+    informe.append(nodo("p", "LealCafé", "comprobante-marca"), nodo("h1", "Reportes del local"),
+      nodo("p", `Del ${fechaReporte(periodo.desde)} al ${fechaReporte(periodo.hasta)}`),
+      output.cloneNode(true));
+    imprimirDocumento(informe, `LealCafe-reportes-${periodo.desde}-a-${periodo.hasta}`);
+  });
   const field = (labelText, name) => {
     const label = nodo("label", labelText);
     const input = document.createElement("input");
@@ -106,8 +127,9 @@ function mostrarReportesHito3(account) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (button.disabled || sesion !== account) return;
-    output.replaceChildren();
-    if (from.value > to.value) {
+    invalidarReporte();
+    const variables = { desde: from.value, hasta: to.value };
+    if (variables.desde > variables.hasta) {
       status.textContent = "La fecha desde debe ser anterior o igual a la fecha hasta.";
       return;
     }
@@ -118,7 +140,8 @@ function mostrarReportesHito3(account) {
         ventas(desde: $desde, hasta: $hasta) { fecha estado cantidad totalCentavos }
         recompensasMasCanjeadas(desde: $desde, hasta: $hasta) { id nombre cantidad }
       }`;
-      const result = await pedir("/graphql", { metodo: "POST", cuenta: account, cuerpo: { query, variables: { desde: from.value, hasta: to.value } } });
+      const result = await pedir("/graphql", { metodo: "POST", cuenta: account, cuerpo: { query, variables } });
+      if (variables.desde !== from.value || variables.hasta !== to.value) return;
       if (result.errors) throw new Error("reporte no disponible");
       const { ventas, recompensasMasCanjeadas } = result.data;
       status.textContent = ventas.length || recompensasMasCanjeadas.length
@@ -126,7 +149,7 @@ function mostrarReportesHito3(account) {
         : "No hay operaciones en este periodo.";
       if (!ventas.length && !recompensasMasCanjeadas.length) return;
       const filasVentas = ventas.map(({ fecha, estado, cantidad, totalCentavos }) => [
-        fecha.split("-").reverse().join("/"), estadoPago[estado] ?? estado,
+        fechaReporte(fecha), estadoPago[estado] ?? estado,
         formatoEntero.format(cantidad), formatoUSD.format(totalCentavos / 100),
       ]);
       const filasRecompensas = recompensasMasCanjeadas.map(({ nombre, cantidad }) => [nombre, formatoEntero.format(cantidad)]);
@@ -134,15 +157,25 @@ function mostrarReportesHito3(account) {
         tablaReporte("Ventas por fecha", ["Fecha", "Estado", "Operaciones", "Total"], filasVentas, "No hay ventas en este periodo."),
         tablaReporte("Recompensas más canjeadas", ["Recompensa", "Canjes confirmados"], filasRecompensas, "No hay canjes confirmados en este periodo."),
       );
+      periodo = variables;
+      guardar.hidden = false;
     } catch {
-      if (sesion === account) status.textContent = "No pudimos cargar los reportes. Inténtalo de nuevo.";
+      if (sesion === account && variables.desde === from.value && variables.hasta === to.value) {
+        status.textContent = "No pudimos cargar los reportes. Inténtalo de nuevo.";
+      }
     } finally {
       button.disabled = false;
     }
   });
-  form.append(button);
+  const acciones = nodo("div", "", "acciones-reporte");
+  acciones.append(button, guardar);
+  form.append(acciones);
   section.append(title, form, status, output);
   $("#vistas-admin").append(section);
+}
+
+function fechaReporte(fecha) {
+  return fecha.split("-").reverse().join("/");
 }
 
 function tablaReporte(titulo, columnas, filas, sinDatos) {

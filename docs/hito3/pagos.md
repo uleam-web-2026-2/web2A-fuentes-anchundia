@@ -7,6 +7,8 @@
 3. Pagos publica el resultado y marca el mensaje de entrada en una transacción de la cola. Si recibe de nuevo la misma clave, reutiliza el primer cobro guardado.
 4. La API procesa el resultado. Una aprobación registra una compra y sus puntos una sola vez. Un rechazo deja la solicitud en `rechazada` y no acredita puntos. Después de guardar, avisa solo al dueño conectado.
 
+Al abrir Pedir, la web publicada llama a la ruta pública `/salud` de Pagos para adelantar el arranque tras un periodo de inactividad. El navegador consulta el resultado de la compra en la API. La compilación reconoce el servicio de LealCafé en Render y admite otro origen HTTPS mediante `URL_PAGOS_PUBLICA`.
+
 ## Cómo arrancar el corte local
 
 ### En Windows con doble clic

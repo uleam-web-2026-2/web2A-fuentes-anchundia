@@ -37,7 +37,7 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 | `/#cuenta` · iniciar sesión (público) | `POST /login` | Iniciando sesión… | Formulario en blanco | No pudimos iniciar sesión. Inténtalo de nuevo. |
 | `/#cuenta` · crear cuenta (público) | `POST /registro` | Creando la cuenta… | Formulario en blanco | No pudimos crear la cuenta. Inténtalo de nuevo. |
 | `/#compra` · sucursal (ambos roles) | `GET /sucursales` | Cargando sucursales… | No hay sucursales activas. | No se pudieron cargar las sucursales. |
-| `/#compra` · pedido (cliente) | `POST /compras/solicitudes`, `GET /compras/solicitudes/{id}`, `/ws` | Enviando solicitud de pago… | Aún no tienes un pago en esta sesión. | No pudimos confirmar el envío. Reintenta sin cambiar la solicitud. / No pudimos consultar el estado del pago. Inténtalo de nuevo. |
+| `/#compra` · pedido (cliente) | `POST /compras/solicitudes`, `GET /compras/solicitudes/{id}`, `/ws` | Enviando solicitud de pago… / Pago pendiente | Aún no tienes un pago en esta sesión. | No pudimos confirmar el envío. Reintenta sin cambiar la solicitud. / No pudimos consultar el estado. Volveremos a intentarlo automáticamente. |
 | `/#compra` · cupón de bienvenida (cliente) | `GET /compras/cupon-bienvenida` | Consultando tu cupón… | Cupón disponible. | No pudimos consultar tu cupón. Se validará al pagar. |
 | `/#mis-puntos` · mis puntos (cliente) | `GET /clientes/{id}/puntos` | Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar los puntos. Inténtalo de nuevo. |
 | `/#canjear` · catálogo y canje (cliente) | `GET /recompensas`, `POST /canjes` | Cargando recompensas… / Solicitando canje… | Aún no hay recompensas disponibles. | No pudimos cargar las recompensas. Inténtalo de nuevo. / No pudimos solicitar el canje. Inténtalo de nuevo. |
@@ -45,7 +45,7 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 | `/#seguimiento-canje` · detalle de un canje (cliente) | `GET /canjes/{id}`, `/ws` | Consultando canje… | Selecciona un canje para ver el detalle. | No pudimos consultar el canje. Inténtalo de nuevo. |
 | `/#titulo-admin-pagos` · pagos recientes (administrador) | `GET /compras/solicitudes` | Cargando pagos… | Aún no hay pagos en línea. / No hay pagos para este filtro. | No pudimos cargar los pagos. Inténtalo de nuevo. |
 | `/#titulo-admin-canjes` · canjes (administrador) | `GET /canjes`, `PATCH /canjes/{id}/estado`, `GET /recompensas`, `/ws` | Cargando canjes… / Actualizando canje… | No hay canjes para este filtro. | No pudimos cargar los canjes. Inténtalo de nuevo. / No pudimos actualizar el canje. Inténtalo de nuevo. |
-| `/#titulo-venta` · venta de mostrador (administrador) | `GET /sucursales`, `POST /compras` | Registrando venta… | Formulario en blanco | No pudimos registrar la venta. Inténtalo de nuevo. |
+| `/#titulo-venta` · venta de mostrador (administrador) | `GET /sucursales`, `POST /compras` | Registrando venta… | Formulario en blanco, con número de factura automático | No pudimos confirmar la venta. Reintenta con los mismos datos. |
 | `/#titulo-puntos-admin` · perfil y puntos (administrador) | `GET /clientes/{id}`, `GET /clientes/{id}/puntos` | Cargando perfil… / Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar el perfil. Inténtalo de nuevo. / No pudimos cargar los puntos. Inténtalo de nuevo. |
 
 Los formularios muestran el mensaje de la API cuando una validación específica impide completar la acción. La página `/privacidad.html` es estática.
@@ -66,6 +66,8 @@ En Render se verificó por HTTP el registro, la sesión y una compra simulada co
 | /#reportes-hito3 (administrador) | POST /graphql, ambas consultas de la parte 6 | Cargando reportes… | No hay operaciones en este periodo. | No pudimos cargar los reportes. Inténtalo de nuevo. |
 | Portada y registro (público/cliente) | POST /embudo/visitas; POST /embudo/asociar al ingresar | El flujo de registro conserva sus estados originales | Sin referencia reconocida no se registra llegada de campaña | Un fallo de medición no impide registrarse ni comprar |
 | MCP Inspector o Claude (actor autenticado) | POST /mcp | Estado del cliente MCP | Catálogo o consulta vacía según negocio | Rechazo 401/403/422 según sesión, permiso o transición |
+
+Después de consultar un periodo con operaciones, «Guardar como PDF» abre el diálogo del navegador con la fecha y las dos tablas del informe. El formulario de Mostrador genera un número de factura de prueba y lo conserva si se reintenta con los mismos datos tras un fallo de conexión.
 
 Los componentes nuevos reutilizan las clases CSS existentes. La sesión continúa en memoria y se retiran sus paneles al salir. El contrato canónico nuevo es docs/openapi.yaml y su HTML docs/api.html; el contrato recibido en el módulo se conserva como corte histórico.
 

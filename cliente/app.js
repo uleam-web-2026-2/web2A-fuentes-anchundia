@@ -10,6 +10,7 @@ const origenAPI = new URL(direccionConfigurada || (
     ? `${location.protocol}//${location.hostname}:8080`
     : location.origin
 ), location.origin).origin;
+const direccionPagos = $('meta[name="lealcafe-pagos"]')?.content.trim();
 const referenciasValidas = new Set(["tiktok", "instagram", "facebook", "linkedin", "prueba"]);
 const referenciaURL = new URLSearchParams(location.search).get("ref")?.toLowerCase();
 const origenRegistro = referenciasValidas.has(referenciaURL) ? referenciaURL : "";
@@ -22,6 +23,7 @@ const estadoCanje = { solicitado: "Solicitado", confirmado: "Confirmado", cancel
 
 let sesion = null;
 let cuponPorAplicar = "";
+let ultimaActivacionPagos = -Infinity;
 
 function nodo(etiqueta, texto = "", clase = "") {
   const elemento = document.createElement(etiqueta);
@@ -49,7 +51,7 @@ function detalleError(error, texto) {
   return error.estatus >= 400 && error.estatus < 500 ? error.message : texto;
 }
 
-async function pedir(ruta, { metodo = "GET", cuerpo, cuenta } = {}) {
+async function pedir(ruta, { metodo = "GET", cuerpo, cuenta, signal = cuenta?.controlador.signal } = {}) {
   const cabeceras = { Accept: "application/json" };
   if (cuerpo) cabeceras["Content-Type"] = "application/json";
   if (cuenta) cabeceras.Authorization = `Bearer ${cuenta.token}`;
@@ -60,7 +62,7 @@ async function pedir(ruta, { metodo = "GET", cuerpo, cuenta } = {}) {
     cache: "no-store",
     credentials: "omit",
     redirect: "error",
-    signal: cuenta?.controlador.signal,
+    signal,
   });
   const datos = await respuesta.json().catch(() => null);
   if (cuenta && sesion !== cuenta) throw new DOMException("La sesión cambió", "AbortError");
@@ -165,7 +167,9 @@ function mostrarVistaPanel(rol, hash) {
 }
 
 function mostrarVistaCliente(hash = location.hash) {
-  return mostrarVistaPanel("cliente", hash);
+  const destino = mostrarVistaPanel("cliente", hash);
+  if (!$("#compra").hidden) prepararServicioPagos();
+  return destino;
 }
 
 function mostrarVistaAdmin(hash = location.hash) {
@@ -249,7 +253,7 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   $("#canje-propio").hidden = true;
   estadoLista("#canje-propio", "Selecciona un canje para ver el detalle.");
   $("#seguimiento-canje details").open = false;
-  $(".comprobante-impresion")?.remove();
+  $(".documento-impresion")?.remove();
   pintarPago(null);
   pintarCuponBienvenida(null);
   mostrarSesion();
@@ -429,11 +433,22 @@ function iniciarCompra(cupon = "") {
     enfocar("#titulo-compra");
     return;
   }
+  if (!sesion) prepararServicioPagos();
   mostrarCuenta(false, cupon ? "Cupón listo. Inicia sesión para aplicarlo a tu pedido." : "Inicia sesión para elegir tu pedido.");
 }
 
+function prepararServicioPagos() {
+  if (!direccionPagos || performance.now() - ultimaActivacionPagos < 60_000) return;
+  ultimaActivacionPagos = performance.now();
+  // La solicitud HTTP despierta el servicio. El resultado del pago siempre se consulta en la API.
+  fetch(new URL("/salud", direccionPagos), {
+    mode: "no-cors", credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store",
+    signal: AbortSignal.timeout(70_000),
+  }).catch(() => {});
+}
+
 function pintarPago(pago) {
-  $("#consultar-pago").hidden = !pago;
+  $("#consultar-pago").hidden = pago?.estado !== "pendiente";
   if (!pago) {
     estadoLista("#pago-actual", "Aún no tienes un pago en esta sesión.");
     return;
@@ -446,16 +461,23 @@ function pintarPago(pago) {
     panel.replaceChildren(titulo, crearComprobante(pago));
     return;
   }
-  const textos = {
-    pendiente: "Tu pedido quedó guardado. Te avisaremos aquí cuando cambie el estado del pago.",
-    rechazada: pago.motivo_codigo === "cupon_invalido" ? "El cupón ingresado no es válido." : "El pago simulado fue rechazado. Puedes intentarlo de nuevo.",
-  };
-  panel.replaceChildren(titulo, nodo("p", textos[pago.estado]), referencia);
+  if (pago.estado === "pendiente") {
+    const progreso = nodo("span", "", "pago-progreso");
+    progreso.setAttribute("aria-hidden", "true");
+    titulo.prepend(progreso);
+    const espera = nodo("p", "Tu pedido está guardado. Estamos confirmando el pago automáticamente.");
+    espera.dataset.esperaPago = "";
+    panel.replaceChildren(titulo, espera, referencia);
+    return;
+  }
+  const texto = pago.motivo_codigo === "cupon_invalido" ? "El cupón ingresado no es válido." : "El pago simulado fue rechazado. Puedes intentarlo de nuevo.";
+  panel.replaceChildren(titulo, nodo("p", texto), referencia);
 }
 
 function crearComprobante(pago) {
   const campos = [
     ["Compra", `#${pago.compra_id}`],
+    ["Factura de prueba", `PAGO-${pago.pago_id}`],
     ["Producto", pago.producto_nombre ?? sesion.productos.get(pago.producto)?.nombre ?? pago.producto],
     ["Sucursal", sesion.sucursales.get(pago.sucursal_id) ?? `Sucursal n.º ${pago.sucursal_id}`],
     ["Referencia", pago.pago_id],
@@ -474,13 +496,10 @@ function crearComprobante(pago) {
   const imprimir = nodo("button", "Imprimir o guardar como PDF", "boton boton-borde");
   imprimir.type = "button";
   imprimir.addEventListener("click", () => {
-    $(".comprobante-impresion")?.remove();
     const copia = comprobante.cloneNode(true);
     copia.classList.add("comprobante-impresion");
     copia.querySelector(".acciones-cliente").remove();
-    document.body.append(copia);
-    window.addEventListener("afterprint", () => copia.remove(), { once: true });
-    window.print();
+    imprimirDocumento(copia);
   });
   const puntos = nodo("a", "Ver mis puntos", "boton boton-simple");
   puntos.href = "#mis-puntos";
@@ -489,6 +508,19 @@ function crearComprobante(pago) {
   acciones.append(imprimir, puntos);
   comprobante.append(encabezado, detalle, acciones);
   return comprobante;
+}
+
+function imprimirDocumento(documento, nombre = document.title) {
+  if ($(".documento-impresion")) return;
+  const tituloAnterior = document.title;
+  documento.classList.add("documento-impresion");
+  document.body.append(documento);
+  document.title = nombre;
+  window.addEventListener("afterprint", () => {
+    documento.remove();
+    document.title = tituloAnterior;
+  }, { once: true });
+  window.print();
 }
 
 function programarConsultaPago(cuenta) {
@@ -517,6 +549,7 @@ async function solicitarPago(evento) {
       tarjeta_prueba: formulario.elements.tarjeta_prueba.value,
     };
   }
+  prepararServicioPagos();
   cuenta.enviandoPago = true;
   cajaCompra(cuenta);
   mensaje("#compra-mensaje", "Enviando solicitud de pago…");
@@ -525,6 +558,7 @@ async function solicitarPago(evento) {
     cuenta.pagoConBienvenida = cuenta.intento.cupon.toUpperCase() === codigoBienvenida;
     cuenta.intento = null;
     cuenta.consultasRapidasPago = 4;
+    cuenta.pagoPendienteDesde = performance.now();
     pintarPago(cuenta.pago);
     mensaje("#compra-mensaje");
     if (cuenta.pago.estado === "pagada") cargarPuntos(cuenta);
@@ -546,23 +580,30 @@ async function solicitarPago(evento) {
   }
 }
 
-async function consultarPago(cuenta) {
+async function consultarPago(cuenta, manual = false) {
   const pago = cuenta?.pago;
-  if (!pago || cuenta.consultandoPago === pago.pago_id) return;
+  if (pago?.estado !== "pendiente" || cuenta.consultandoPago === pago.pago_id) return;
+  if (manual) prepararServicioPagos();
+  const espera = $("[data-espera-pago]");
+  const demora = "El pago está tardando más de lo habitual. Tu pedido sigue guardado y la pantalla se actualizará sola.";
+  if (espera && performance.now() - cuenta.pagoPendienteDesde >= 10_000 && espera.textContent !== demora) {
+    espera.textContent = demora;
+  }
   cuenta.consultandoPago = pago.pago_id;
   $("#consultar-pago").disabled = true;
   clearTimeout(cuenta.reconsultaPago);
   try {
-    const resultado = await pedir(`/compras/solicitudes/${encodeURIComponent(pago.pago_id)}`, { cuenta });
+    const signal = AbortSignal.any([cuenta.controlador.signal, AbortSignal.timeout(8000)]);
+    const resultado = await pedir(`/compras/solicitudes/${encodeURIComponent(pago.pago_id)}`, { cuenta, signal });
     if (cuenta.pago?.pago_id !== pago.pago_id) return;
     cuenta.pago = resultado;
-    pintarPago(resultado);
+    if (resultado.estado !== pago.estado) pintarPago(resultado);
     if (!cuenta.intento) mensaje("#compra-mensaje");
     if (resultado.estado === "pagada" && pago.estado !== "pagada") cargarPuntos(cuenta);
     if (cuenta.pagoConBienvenida && pago.estado === "pendiente" && resultado.estado !== "pendiente") cargarCuponBienvenida(cuenta);
   } catch {
-    if (sesion === cuenta && !cuenta.intento && cuenta.pago?.pago_id === pago.pago_id) {
-      mensaje("#compra-mensaje", "No pudimos consultar el estado del pago. Inténtalo de nuevo.", true);
+    if (manual && sesion === cuenta && !cuenta.intento && cuenta.pago?.pago_id === pago.pago_id) {
+      mensaje("#compra-mensaje", "No pudimos consultar el estado. Volveremos a intentarlo automáticamente.", true);
     }
   } finally {
     if (cuenta.consultandoPago === pago.pago_id) cuenta.consultandoPago = null;
@@ -933,6 +974,11 @@ async function registrarVenta(evento) {
     mensaje("#venta-mensaje", "Selecciona una sucursal activa para la venta.", true);
     return;
   }
+  const venta = { cliente_id: Number(datos.get("cliente_id")), sucursal_id: sucursalId, total: Number(datos.get("total")) };
+  const detalle = JSON.stringify(venta);
+  if (cuenta.ventaPendiente?.detalle !== detalle) {
+    cuenta.ventaPendiente = { detalle, numero: `MOST-${crypto.randomUUID().toUpperCase()}` };
+  }
   cuenta.registrandoVenta = true;
   const boton = formulario.querySelector("button");
   boton.disabled = true;
@@ -940,12 +986,20 @@ async function registrarVenta(evento) {
   try {
     const resultado = await pedir("/compras", {
       metodo: "POST", cuenta,
-      cuerpo: { cliente_id: Number(datos.get("cliente_id")), sucursal_id: sucursalId, total: Number(datos.get("total")), numero_factura: datos.get("numero_factura").trim() },
+      cuerpo: { ...venta, numero_factura: cuenta.ventaPendiente.numero },
     });
+    cuenta.ventaPendiente = null;
     formulario.reset();
-    mensaje("#venta-mensaje", `Venta #${resultado.compra.id} registrada. Puntos acreditados: ${resultado.puntos_generados}.`);
+    mensaje("#venta-mensaje", `Venta #${resultado.compra.id} registrada. Factura ${resultado.compra.numero_factura}. Se acreditaron ${resultado.puntos_generados} puntos.`);
   } catch (error) {
-    if (sesion === cuenta) mensaje("#venta-mensaje", detalleError(error, "No pudimos registrar la venta. Inténtalo de nuevo."), true);
+    if (sesion !== cuenta) return;
+    if (error.estatus === 409) {
+      formulario.reset();
+      cuenta.ventaPendiente = null;
+      mensaje("#venta-mensaje", "Esta factura ya estaba registrada. Revisa el saldo del cliente antes de ingresar otra venta.");
+    } else {
+      mensaje("#venta-mensaje", detalleError(error, "No pudimos confirmar la venta. Reintenta con los mismos datos."), true);
+    }
   } finally {
     cuenta.registrandoVenta = false;
     if (sesion === cuenta) boton.disabled = false;
@@ -978,7 +1032,7 @@ $("#form-compra").elements.cupon.addEventListener("input", () => cajaCompra(sesi
 $("#opciones-producto").addEventListener("change", () => cajaCompra(sesion));
 $("#recargar-catalogo").addEventListener("click", () => cargarProductosCompra(sesion));
 $("#form-compra").addEventListener("submit", solicitarPago);
-$("#consultar-pago").addEventListener("click", () => consultarPago(sesion));
+$("#consultar-pago").addEventListener("click", () => consultarPago(sesion, true));
 $("#actualizar-puntos").addEventListener("click", () => cargarPuntos(sesion));
 $("#actualizar-recompensas").addEventListener("click", () => cargarRecompensas(sesion));
 $("#abrir-mi-cuenta").addEventListener("click", () => {

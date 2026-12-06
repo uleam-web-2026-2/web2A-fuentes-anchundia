@@ -236,7 +236,7 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 .admin-tabla :is(th, td):last-child { text-align: end; }
 .admin-reporte-vacio h3 { margin: 0 0 .25rem; }
 #reportes-hito3 .admin-periodo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.admin-periodo button { grid-column: 1 / -1; }
+.acciones-reporte { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
 
 .columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
 .productos-compra { margin: 0; padding: 0; min-width: 0; border: 0; }
@@ -280,6 +280,20 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 .pago-estado p, .elemento p { margin: 0; }
 .pago-estado p + p, .elemento p + p { margin-top: .25rem; }
 .pago-estado .referencia { font-size: .86rem; }
+.pago-progreso {
+  display: inline-block;
+  width: .9em;
+  height: .9em;
+  margin-right: .45em;
+  border: 2px solid #d8c5a7;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  vertical-align: -.08em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pago-progreso { animation: procesando-pago .9s linear infinite; }
+}
+@keyframes procesando-pago { to { transform: rotate(1turn); } }
 .comprobante {
   margin-top: .75rem;
   padding: clamp(.85rem, 3vw, 1.5rem);
@@ -294,24 +308,31 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 .comprobante dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); row-gap: .35rem; margin: .75rem 0; }
 .comprobante dd { margin: 0; padding-inline-start: .65rem; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .comprobante .comprobante-total { margin-top: .3rem; padding-top: .55rem; border-top: 1px solid var(--linea); font-weight: 750; color: var(--oliva-oscuro); }
-.comprobante-impresion { display: none; }
+.documento-impresion { display: none; }
 
 @media print {
-  :root:has(> body > .comprobante-impresion) { background: #fff; }
-  body:has(> .comprobante-impresion) {
+  @page reporte-lealcafe { size: A4; margin: 16mm; }
+  :root:has(> body > .documento-impresion) { background: #fff; }
+  body:has(> .documento-impresion) {
     display: block;
     min-height: 0;
     background: #fff;
   }
-  body:has(> .comprobante-impresion) > :not(.comprobante-impresion) { display: none !important; }
+  body:has(> .documento-impresion) > :not(.documento-impresion) { display: none !important; }
+  .documento-impresion { display: block; print-color-adjust: exact; }
   .comprobante-impresion {
-    display: block;
     max-width: 155mm;
     margin: 10mm auto;
     padding: 8mm;
     break-inside: avoid;
-    print-color-adjust: exact;
   }
+  .reporte-impresion { page: reporte-lealcafe; overflow-wrap: anywhere; }
+  .reporte-impresion h1 { max-width: none; margin-bottom: .3rem; font-size: 27pt; }
+  .reporte-impresion .admin-reportes { display: block; margin-top: 1.25rem; }
+  .reporte-impresion .admin-reportes > div { margin-bottom: 1rem; }
+  .reporte-impresion .admin-tabla { overflow: visible; }
+  .reporte-impresion .admin-tabla caption, .reporte-impresion thead { break-after: avoid; }
+  .reporte-impresion tr { break-inside: avoid; }
 }
 
 .mensaje { border-radius: .6rem; padding: .55rem .7rem; margin: .65rem 0; background: var(--verde-claro); color: var(--correcto); }

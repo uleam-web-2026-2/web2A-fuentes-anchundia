@@ -16,8 +16,10 @@ const archivosPublicos = new Set([
 ]);
 const api = process.env.URL_API_PUBLICA || "";
 const client = process.env.URL_CLIENTE_PUBLICA || "";
+const pagos = process.env.URL_PAGOS_PUBLICA || (api.replace(/\/$/, "") === "https://lealcafe-api.onrender.com"
+  ? "https://lealcafe-pagos.onrender.com" : "");
 const analytics = process.env.CLOUDFLARE_ANALYTICS_TOKEN || "";
-for (const value of [api, client]) {
+for (const value of [api, client, pagos]) {
   if (value) {
     const u = new URL(value);
     if (u.protocol !== "https:" || u.username || u.password || u.search || u.hash || u.pathname !== "/") throw new Error("Las URLs públicas deben ser orígenes HTTPS, sin rutas ni credenciales.");
@@ -49,6 +51,7 @@ fs.mkdirSync(path.join(out, "assets"), { recursive: true });
 fs.copyFileSync(path.join(source, "assets", "lealcafe.jpg"), path.join(out, "assets", "lealcafe.jpg"));
 let html = fs.readFileSync(path.join(out, "index.html"), "utf8");
 if (api) html = html.replace('<meta name="lealcafe-api" content="">', `<meta name="lealcafe-api" content="${new URL(api).origin}">`);
+if (pagos) html = html.replace('<meta name="lealcafe-pagos" content="">', `<meta name="lealcafe-pagos" content="${new URL(pagos).origin}">`);
 if (client) html = html.replace('content="/assets/lealcafe.jpg"', `content="${new URL("/assets/lealcafe.jpg", client).href}"`);
 if (analytics) html = html.replace("</head>", `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${JSON.stringify({token:analytics})}'></script>\n</head>`);
 fs.writeFileSync(path.join(out, "index.html"), html);

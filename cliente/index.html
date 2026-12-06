@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Pide tu combo de café con pastel en LealCafé y gana puntos para tu próxima visita.">
   <meta name="lealcafe-api" content="">
+  <meta name="lealcafe-pagos" content="">
   <meta property="og:title" content="LealCafé | Café y recompensas">
   <meta property="og:description" content="Disfruta un café con pastel y canjea los puntos que ganas con cada compra aprobada.">
   <meta property="og:image" content="/assets/lealcafe.jpg">
@@ -247,7 +248,7 @@
             <p class="ayuda" id="ayuda-cliente-venta">El cliente puede verlo en «Mi cuenta».</p>
             <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
             <label>Total en USD <input name="total" type="number" step="0.01" min="0.01" required></label>
-            <label>Número de factura <input name="numero_factura" required></label>
+            <p class="ayuda">El número de factura se genera al registrar la venta.</p>
             <button class="boton boton-oscuro" type="submit">Registrar venta</button>
           </form>
           <p id="venta-mensaje" class="mensaje" role="status" hidden></p>
