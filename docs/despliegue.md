@@ -111,7 +111,9 @@ El recorrido de compra incluyó registro HTTP 201, inicio de sesión HTTP 200 y 
 | Cambio válido con administrador | 200 | 200 |
 | Transición prohibida | 422 | 422 |
 
-Quedan pendientes las pruebas con ambos proveedores reales, el manejo de su fallo y la cuota de IA. También están pendientes la demostración desde Inspector o Claude, la confirmación de la visita en el panel de Cloudflare, las métricas sociales y las pruebas de usabilidad con participantes reales.
+En un ensayo anterior en Render, ambos proveedores devolvieron HTTP 200 para la recomendación de «Café filtrado», con cuatro puntos faltantes. Se registraron 713 ms con Gemini, 1032 ms con Groq y 813 ms tras restaurar Gemini. Son tiempos de esa comprobación. Queda pendiente reproducir ante el evaluador el manejo del fallo y el límite de cuota en producción.
+
+El [ensayo local MCP/WebSocket](hito3/ensayo-mcp-local.md) verifica el aviso y el descuento único. Queda por demostrar la acción desde un asistente en lenguaje natural. Las [métricas de campaña](hito3/red_social/evidencias.md) y las [pruebas de usabilidad](hito3/pruebas/resultados.md) se registran en sus propios informes.
 
 Pagos puede dormirse en el plan gratuito según la guía: abrir /salud antes de la demostración y esperar que despierte. No instalar un servicio que lo despierte continuamente. La latencia de arranque de la plataforma no es el tiempo de procesamiento del modelo; ensayar con servicios ya despiertos.
 

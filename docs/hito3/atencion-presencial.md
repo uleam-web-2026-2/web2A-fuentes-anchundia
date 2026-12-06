@@ -2,7 +2,7 @@
 
 ## Uso desde administración
 
-1. En **Clientes → Registrar cliente presencial**, escribe el nombre y, si la persona lo desea, su teléfono. No requiere correo, cédula ni contraseña. Antes de darlo de alta, comprueba si ya tiene un número para evitar dos fichas de la misma persona.
+1. En **Clientes**, busca por número de cliente o abre **Buscar por teléfono** para evitar duplicar una ficha. Si el teléfono es compartido, elige el nombre y número correctos. Para una ficha nueva, abre **Registrar cliente presencial** e ingresa el nombre y el teléfono.
 2. Entrega y conserva su **número de cliente**. El registro deja ese número listo en el formulario de **Mostrador** y consulta su perfil. Empieza con cero puntos y no crea una cuenta para iniciar sesión.
 3. En **Mostrador**, elige la sucursal e ingresa el total de la venta. Cada dólar completo acredita un punto, con la vigencia existente de seis meses. El mensaje confirma los puntos acreditados.
 4. En **Clientes**, consulta su número y abre **Canjear en mostrador**. Elige recompensa y sucursal. Revisa el costo y el saldo que quedaría, y confirma cuando se entregue la recompensa. El administrador puede hacerlo también para un cliente que sí tenga cuenta web.
@@ -15,12 +15,13 @@ El filtro de **Mis canjes** conserva Todos, Solicitados, Confirmados y Cancelado
 | Ruta | Permiso | Resultado |
 | --- | --- | --- |
 | `POST /clientes/presenciales` | Administrador | `201` con `cliente_id`; el mismo UUID y datos recuperan el mismo número. |
+| `POST /clientes/presenciales/busqueda` | Administrador | Hasta diez coincidencias exactas por teléfono, solo nombre y número de ficha presencial. |
 | `POST /compras` | Administrador | Venta y acumulación con las reglas ya existentes. |
 | `POST /clientes/{id}/canjes/mostrador` | Administrador | `201` al confirmar; `200` al recuperar un intento idéntico. |
 
-El [contrato OpenAPI](../openapi.yaml) contiene ejemplos JSON y errores. Las dos rutas nuevas limitan el cuerpo a 4096 bytes. El rol se comprueba tanto en HTTP como en el servicio. Una referencia reutilizada con otros datos devuelve `400`. Los datos de cliente, sucursal, recompensa y costo se validan en el servidor; saldo insuficiente o cliente/sucursal inactivos devuelven `422`.
+El [contrato OpenAPI](../openapi.yaml) contiene ejemplos JSON y errores. Las rutas de registro, búsqueda y canje limitan el cuerpo a 4096 bytes. El rol se comprueba tanto en HTTP como en el servicio. Una referencia reutilizada con otros datos devuelve `400`. Los datos de cliente, sucursal, recompensa y costo se validan en el servidor; saldo insuficiente o cliente/sucursal inactivos devuelven `422`.
 
-El registro conserva la separación entre cliente del negocio y cuenta de acceso. Para cumplir la unicidad y obligatoriedad del esquema heredado se generan identificadores internos en los campos cédula y correo: no representan documentos ni direcciones de contacto. El correo interno termina en `@cliente.invalid`, no se muestra en el perfil HTTP y no se crea contraseña ni cuenta. El teléfono opcional no concede autorización de publicidad; se actualizó el aviso de privacidad. No se incluye un flujo de convertir esa ficha en cuenta web.
+El registro conserva la separación entre cliente del negocio y cuenta de acceso. El teléfono se usa para recuperar la ficha y no concede autorización de publicidad. Las fichas anteriores sin teléfono siguen disponibles por número. La búsqueda compara el número completo, admite el prefijo +593 y envía el dato en el cuerpo de la solicitud.
 
 El canje bloquea la fila del cliente en PostgreSQL, igual que las ventas y confirmaciones anteriores. Dentro de una transacción comprueba el saldo, crea un canje confirmado, guarda la referencia única `(cliente_id, solicitud_id)` y registra un solo movimiento negativo. Una falla revierte las tres escrituras. Un reintento consulta el canje guardado antes de validar de nuevo el catálogo o saldo. Los avisos al cliente y a administración se publican después del commit y no se repiten al recuperar el intento.
 
@@ -37,6 +38,8 @@ psql -v ON_ERROR_STOP=1 -f Trabajo_autonomo_Lealcaf_hito2/db/hito3/002_mostrador
 ```
 
 Añade `canjes_mostrador`, su clave compuesta, referencia al canje y permisos `SELECT, INSERT` para `lealcaf_api`; registra la versión una sola vez. Puede repetirse y no modifica canjes, puntos, compras ni cuentas anteriores. No usa la base de Pagos. El esquema y el índice también forman parte de la migración GORM habitual. `db/hito3/aplicar.sql` incorpora la ampliación y restaura sus permisos; Compose la aplica mediante su preparación habitual.
+
+En Neon, proyecto `lealcafe`, rama `production`, la API publicada ya esperaba esta tabla y faltaba aplicar `002_mostrador`. Se aplicó la migración y se verificaron el registro de la versión y los permisos `SELECT` e `INSERT` para `lealcaf_api`. Para comprobar el canje reportado se debe recuperar el mismo intento en la sesión que conserva la referencia.
 
 Publica después la API y el sitio estático desde `main`. El sitio usa `node scripts/preparar-cliente.mjs`. Verifica en Render la revisión **Live** de ambos y ensaya el flujo con datos ficticios separados de las estadísticas. La publicación y la migración en producción requieren acceso a Render/base y no se declaran verificadas solo con pruebas locales o CI.
 
@@ -59,7 +62,7 @@ node scripts/verificar-mostrador-web.cjs
 node scripts/verificar-mis-canjes-web.cjs
 ```
 
-Son 8 comprobaciones de mostrador y 12 del filtro. GitHub Actions ejecuta ambas suites; no equivale a una prueba de usabilidad con personas ni a verificar el despliegue público.
+Son 9 comprobaciones de mostrador y 12 del filtro. El ensayo de mostrador incluye el teléfono obligatorio y la selección entre fichas con un mismo número. Se puede indicar un navegador Chromium instalado con `LEALCAFE_CHROMIUM`. GitHub Actions ejecuta ambas suites con la API simulada.
 
 ## Para la defensa
 

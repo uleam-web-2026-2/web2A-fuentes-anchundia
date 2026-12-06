@@ -16,11 +16,3 @@ description = "Fixture explícito de autenticación recibido; no se utiliza en p
 paths = ['''(^|[\\/])internal[\\/]fidelizacion[\\/]fidelizacion_test\.go$''']
 regexTarget = "secret"
 regexes = ['''^secreto-solo-pruebas-de-mas-de-32-caracteres$''']
-
-[[allowlists]]
-targetRules = ["generic-api-key"]
-condition = "AND"
-description = "Nonce público del ejemplo de handshake WebSocket; no es una credencial"
-paths = ['''^scripts[\\/]taller13_handshake\.py$''']
-regexTarget = "secret"
-regexes = ['''^dGhlIHNhbXBsZSBub25jZQ==$''']

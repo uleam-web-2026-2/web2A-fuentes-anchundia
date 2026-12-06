@@ -55,7 +55,7 @@ Los metadatos del PDF indican creación el 7 de diciembre a las 00:05:34 UTC, eq
 | Visitas con referente Facebook | 4 del dominio LealCafé | Sin dato actualizado | Falta el desglose por referente. |
 | Base propia: llegadas / registros / conversiones | 1 / 0 / 0 | Sin consulta nueva | Se conserva el CSV anterior; no se presenta como un conteo actual. |
 
-Este es un corte de avance. Para cerrar el embudo de la entrega todavía se necesitan el filtro de LealCafé y sus referentes, clics en el enlace y consulta propia para el mismo intervalo desde la publicación hasta el cierre, con zona horaria explícita. El PDF de la encuesta adjuntado en esta sesión no es una fuente de tráfico ni actualiza esos conteos.
+Este es el corte de los archivos recibidos. La consulta de los paneles que sigue registra por separado los datos actualizados.
 
 ### Consulta de Neon del corte anterior
 
@@ -70,3 +70,17 @@ SELECT count(*) AS llegadas,
 FROM public.eventos_conversion CROSS JOIN periodo
 WHERE origen = 'facebook' AND llegada_en >= inicio AND llegada_en < cierre;
 ```
+
+## Consulta en vivo de los paneles
+
+Cloudflare y Neon se consultaron con el mismo intervalo: del **4 de diciembre a las 23:00 UTC** al **6 de diciembre a las 21:36 UTC**. En Ecuador equivale al **4 de diciembre a las 18:00** hasta el **6 de diciembre a las 16:36**. El intervalo empieza antes de la publicación y termina antes del cierre de entrega.
+
+| Fuente | Indicador | Resultado |
+| --- | --- | --- |
+| Cloudflare Web Analytics | Visitas a `lealcafe-web.onrender.com`, con exclusión de bots | 21 en total, 7 con referente Facebook (`www.facebook.com`: 6, `facebook.com`: 1) y 14 directas |
+| Neon `lealcafe` · `production` · `neondb` | Llegadas con `origen = 'facebook'` | 6 |
+| Neon | Clientes distintos con registro en el intervalo | 1 |
+| Neon | Clientes distintos con primera compra aprobada y cupón en el intervalo | 0 |
+| Meta Business Suite · Insights de contenido | «Clics en enlaces» de la publicación «Conoce LealCafé ☕» | 4. La fila también muestra 50 visualizaciones y 6 espectadores. |
+
+La consulta de Neon reutilizó el SQL anterior, con límites `2026-12-04 23:00:00+00` y `2026-12-06 21:36:00+00`. Se registraron únicamente conteos. Meta muestra la fecha de publicación como «sábado, 5 de diciembre 21:17», con zona horaria sin confirmar. Su tabla describe la publicación y usa fechas de filtro propias; los 4 clics se conservan con ese alcance. Para cerrar el embudo exacto queda verificar la zona horaria de Meta y repetir el corte hasta la hora oficial de cierre.

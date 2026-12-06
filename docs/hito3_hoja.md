@@ -48,7 +48,7 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 | `/#titulo-venta` · venta de mostrador (administrador) | `GET /sucursales`, `POST /compras` | Registrando venta… | Formulario en blanco, con número de factura automático | No pudimos confirmar la venta. Reintenta con los mismos datos. |
 | `/#titulo-puntos-admin` · perfil y puntos (administrador) | `GET /clientes/{id}`, `GET /clientes/{id}/puntos` | Cargando perfil… / Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar el perfil. Inténtalo de nuevo. / No pudimos cargar los puntos. Inténtalo de nuevo. |
 
-La [atención presencial](hito3/atencion-presencial.md) permite registrar nombre y teléfono opcional desde administración, acreditar puntos mediante una venta y entregar una recompensa sin cuenta web del cliente. Las rutas nuevas son `POST /clientes/presenciales` y `POST /clientes/{id}/canjes/mostrador`, solo para administración. El registro y el canje conservan una referencia para los reintentos. La publicación requiere aplicar `002_mostrador.sql` en la base API y comprobar la revisión Live; las pruebas locales no certifican ese despliegue.
+La [atención presencial](hito3/atencion-presencial.md) permite registrar una ficha con nombre y teléfono, acreditar puntos mediante una venta y entregar una recompensa. Administración puede recuperar la ficha con el número de cliente o mediante `POST /clientes/presenciales/busqueda`. La vista de búsqueda usa «Buscando clientes…», «No encontramos clientes presenciales con ese teléfono.» y «No pudimos buscar el cliente. Inténtalo de nuevo.». El registro y el canje conservan una referencia para los reintentos. La migración `002_mostrador` se verificó en Neon con permisos de lectura e inserción para la API.
 
 Los formularios muestran el mensaje de la API cuando una validación específica impide completar la acción. La página `/privacidad.html` es estática.
 
@@ -107,6 +107,7 @@ Rutas disponibles en este corte local. El servidor aplica los permisos en cada p
 | Ruta de la API | Acceso | Pantalla o uso |
 | --- | --- | --- |
 | GET /clientes/{id} | Cliente dueño y administrador | Información de cuenta |
+| POST /clientes/presenciales/busqueda | Administrador | Recuperar el número de una ficha presencial por teléfono |
 | GET /sucursales/{id} | Cliente y administrador | Información de sucursal |
 | POST /graphql | Administrador | Reportes |
 | POST /recompensas/recomendar | Cliente | Asistente de recompensas |
@@ -204,7 +205,7 @@ Los identificadores del ejemplo deben sustituirse por registros existentes del e
 
 El cliente está publicado con Cloudflare Web Analytics. El 5 de diciembre de 2026, el panel del sitio mostraba 7 visitas y 7 vistas de página en las últimas 24 horas. La [comprobación inicial de Cloudflare](hito3/red_social/evidencias.md#comprobación-inicial-de-cloudflare) precede al registro de las métricas de la campaña social.
 
-La campaña ya tiene una [publicación pública en Facebook](https://www.facebook.com/permalink.php?story_fbid=pfbid02jTNLvpnCwKAcMCym6fDLQUDdxRjyCVkj1ko6oCmSucLDWFgXMbD5sy3rigcx9CZil&id=61597358725830) que enlaza al cliente con `?ref=facebook`. Las [métricas y capturas de la campaña](hito3/red_social/evidencias.md#publicación-y-métricas-de-campaña) corresponden a la consulta del 6 de diciembre.
+La campaña ya tiene una [publicación pública en Facebook](https://www.facebook.com/permalink.php?story_fbid=pfbid02jTNLvpnCwKAcMCym6fDLQUDdxRjyCVkj1ko6oCmSucLDWFgXMbD5sy3rigcx9CZil&id=61597358725830) que enlaza al cliente con `?ref=facebook`. Las [métricas y capturas de la campaña](hito3/red_social/evidencias.md) distinguen los cortes anteriores y la consulta de los paneles.
 
 Se persiste el primer origen reconocido en el navegador sin guardar JWT. La tabla eventos_conversion guarda origen, llegada_en, registro_en y operacion_en. La asociación usa el cliente del token y la fecha/origen del registro. Solo un cambio a pagada con BIENVENIDA10 registra conversión; los rechazos no cuentan, y se conserva la primera conversión por cliente.
 
@@ -227,7 +228,7 @@ La [evidencia nueva y su comparación con el corte anterior](hito3/red_social/ev
 | Clics generales | — | 3, antes 2 |
 | Referente Facebook y clics en el enlace actuales | No aparecen en el PDF nuevo | No se identifican en la captura nueva |
 
-El PDF de Cloudflare muestra el periodo 5–6 de diciembre, pero no el dominio ni los referentes. No se atribuyen sus 25 visitas a Facebook ni se mezclan con los conteos internos anteriores. No hay una consulta nueva de la base propia. Falta obtener el mismo intervalo y el desglose correspondiente antes de declarar cerrado el embudo.
+En la [consulta en vivo](hito3/red_social/evidencias.md#consulta-en-vivo-de-los-paneles), Cloudflare y Neon usaron el mismo intervalo hasta el 6 de diciembre a las 16:36 de Ecuador. Cloudflare registró **21 visitas al sitio**, **7 con referente Facebook**. La base propia registró **6 llegadas atribuidas, 1 registro y 0 compras con cupón**. Meta informó **4 clics en enlaces** de la publicación con el alcance de su propio panel. El corte definitivo requiere extender el intervalo hasta el cierre y confirmar la zona horaria de Meta.
 
 La consulta de conteo excluye el origen `prueba`, incluida la compra simulada verificada en Render. Los ensayos locales se hicieron en bases separadas. El equipo y el curso no cuentan como usuarios reales. Las capturas y fechas de campaña van en docs/hito3/red_social/. Se registraron las [cinco respuestas SUS](hito3/pruebas/sus.md) y los [resultados comunicados por el equipo](hito3/pruebas/resultados.md). Las mejoras derivadas de los comentarios se detallan en el [registro de problemas](hito3/pruebas/problemas.md).
 
@@ -255,7 +256,9 @@ La [predicción](hito3/prediccion.md) se publicó sola en el commit `ca179ab`. E
 | `fidelizacion/resultado_pago_gorm.go` | No | Sí | El consumidor de tarjeta debía aplicar el mismo orden de bloqueo que las nuevas transiciones. |
 | `transporte/pagos_http_hito3.go` | No | Sí | La consulta HTTP existente debía mostrar el estado del pedido y el vencimiento. |
 
-Coincidieron 10 de 12 archivos tocados (83,3 %) y 10 de 11 archivos previstos (90,9 %). Se actualizó también `docs/openapi.yaml`, que queda fuera del conteo. La base de la medición es `a58b28d`, el último push a `main` antes del corte. Al comparar esa base con el marcador para estos 12 archivos, se registran 561 líneas agregadas y 67 borradas. La comparación incluye los cambios del catálogo en `solicitud_pago.go`, `pagos_http_hito3.go` y `rutas_http_hito3.go`, que también tocó esta etapa.
+En el corte de efectivo y cancelación coincidieron 10 de 12 archivos tocados (83,3 %) y 10 de 11 previstos (90,9 %). Esa medición parcial compara `a58b28d` con el marcador de la etapa y registra 561 líneas agregadas y 67 borradas.
+
+En el diff completo del PR, desde su ancestro común `01c8881` hasta `3eec0bc`, se tocaron 17 archivos fuera de `docs/` y `go.sum`. Coincidieron 11 de 17 (64,7 %) y los 11 archivos previstos se tocaron. Se agregaron 746 líneas y se borraron 84. La parte adicional incluye reportes de medios de pago, la aceptación de DeUna y ajustes del flujo de tarjeta. Se conserva la predicción original `ca179ab`; el 64,7 % es el valor que se contrasta con el umbral de la rúbrica para el PR completo.
 
 [Pull request #1 · Cambio del cliente](https://github.com/uleam-web-2026-2/web2A-fuentes-anchundia/pull/1)
 

@@ -1502,7 +1502,7 @@
         ],
         "operationId": "registrarClientePresencial",
         "summary": "Registrar cliente presencial sin cuenta web",
-        "description": "Solo administrador. Nombre y teléfono opcional; no solicita correo, contraseña ni cédula. Identificadores internos mantienen compatibilidad con el esquema heredado, no son datos de contacto. El mismo solicitud_id y datos recuperan el registro; una referencia reutilizada con otros datos devuelve 400.",
+        "description": "Solo administrador. Nombre y teléfono requeridos para la ficha presencial y su recuperación. No solicita correo, contraseña ni cédula. El mismo solicitud_id y datos recuperan el registro; una referencia reutilizada con otros datos devuelve 400.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1550,6 +1550,59 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
+        }
+      }
+    },
+    "/clientes/presenciales/busqueda": {
+      "post": {
+        "tags": ["Clientes"],
+        "operationId": "buscarClientesPresenciales",
+        "summary": "Buscar fichas presenciales por teléfono",
+        "description": "Solo administrador. Devuelve hasta diez coincidencias exactas entre fichas presenciales. Acepta separadores y el prefijo de Ecuador.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["telefono"],
+                "properties": {
+                  "telefono": { "type": "string", "maxLength": 25, "description": "Número de 7 a 15 dígitos, con separadores opcionales." }
+                }
+              },
+              "example": { "telefono": "0991234567" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Nombres y números de cliente asociados a la búsqueda.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["clientes"],
+                  "properties": {
+                    "clientes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "nombre"],
+                        "properties": {
+                          "id": { "type": "integer", "minimum": 1 },
+                          "nombre": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "500": { "$ref": "#/components/responses/Error500" }
         }
       }
     },
@@ -2366,7 +2419,8 @@
         "type": "object",
         "required": [
           "solicitud_id",
-          "nombre"
+          "nombre",
+          "telefono"
         ],
         "properties": {
           "solicitud_id": {
@@ -2383,8 +2437,8 @@
           "telefono": {
             "type": "string",
             "maxLength": 25,
-            "pattern": "^[+0-9 ()-]{0,25}$",
-            "description": "Opcional, para identificar al cliente al atenderlo; no autoriza publicidad."
+            "pattern": "^[+0-9 ()-]{7,25}$",
+            "description": "Número de 7 a 15 dígitos, con separadores opcionales. Permite localizar la ficha; no autoriza publicidad."
           }
         }
       },

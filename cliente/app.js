@@ -235,6 +235,9 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   for (const id of ["#compra-mensaje", "#canje-mensaje", "#admin-canje-mensaje", "#venta-mensaje"]) mensaje(id);
   cerrarCanjeMostrador();
   mensaje("#registro-presencial-mensaje");
+  $("#buscar-cliente-telefono").open = false;
+  $("#form-buscar-telefono button").disabled = false;
+  $("#resultados-busqueda-telefono").replaceChildren();
   $("#campos-cliente-presencial").disabled = false;
   $("#registrar-cliente-presencial").disabled = false;
   $("#registrar-cliente-presencial").textContent = "Registrar cliente presencial";
@@ -993,6 +996,47 @@ async function consultarClienteAdmin(evento) {
   }
 }
 
+async function buscarClientePorTelefono(evento) {
+  evento.preventDefault();
+  const cuenta = sesion;
+  const formulario = evento.currentTarget;
+  const boton = formulario.querySelector("button");
+  const destino = "#resultados-busqueda-telefono";
+  if (cuenta?.rol !== "administrador" || boton.disabled) return;
+  boton.disabled = true;
+  estadoLista(destino, "Buscando clientes…");
+  try {
+    const { clientes } = await pedir("/clientes/presenciales/busqueda", {
+      metodo: "POST", cuenta, cuerpo: { telefono: formulario.elements.telefono.value.trim() },
+    });
+    if (sesion !== cuenta) return;
+    if (!clientes.length) {
+      estadoLista(destino, "No encontramos clientes presenciales con ese teléfono.");
+      return;
+    }
+    const resultados = clientes.map(({ id, nombre }) => {
+      const item = fila(nombre, nodo("span", `Cliente #${id}`, "ayuda"));
+      const abrir = nodo("button", "Ver perfil y puntos", "boton boton-borde");
+      abrir.type = "button";
+      abrir.setAttribute("aria-label", `Ver perfil de ${nombre}, cliente ${id}`);
+      abrir.addEventListener("click", () => {
+        const consulta = $("#form-puntos-admin");
+        if (cuenta !== sesion || consulta.querySelector("button").disabled || cuenta.entregandoCanje) return;
+        consulta.elements.cliente_id.value = id;
+        $("#form-venta").elements.cliente_id.value = id;
+        consulta.requestSubmit();
+      });
+      item.append(abrir);
+      return item;
+    });
+    $(destino).replaceChildren(lista(resultados));
+  } catch (error) {
+    if (sesion === cuenta) estadoLista(destino, detalleError(error, "No pudimos buscar el cliente. Inténtalo de nuevo."), true);
+  } finally {
+    if (sesion === cuenta) boton.disabled = false;
+  }
+}
+
 function cerrarCanjeMostrador() {
   const entrada = $("#canje-mostrador");
   entrada.open = false;
@@ -1244,6 +1288,7 @@ $("#filtro-pagos-admin").addEventListener("change", () => {
 $("#filtro-canjes").addEventListener("change", () => cargarCanjesAdmin(sesion));
 $("#form-venta").addEventListener("submit", registrarVenta);
 $("#form-puntos-admin").addEventListener("submit", consultarClienteAdmin);
+$("#form-buscar-telefono").addEventListener("submit", buscarClientePorTelefono);
 $("#form-sucursal-admin").addEventListener("submit", consultarSucursalAdmin);
 
 $("#canje-mostrador").addEventListener("toggle", ({ currentTarget }) => {

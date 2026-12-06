@@ -5,6 +5,7 @@ import "context"
 // Repositorio declara lo que usa el servicio, sin depender de una base concreta.
 type Repositorio interface {
 	CrearClientePresencial(context.Context, Cliente) (uint, error)
+	ClientesPresencialesPorTelefono(context.Context, []string) ([]CoincidenciaClientePresencial, error)
 	EnMostrador(context.Context, func(TransaccionMostrador) error) error
 	CrearCuentaCliente(ctx context.Context, cliente Cliente, passwordHash string) (uint, error)
 	EstadoCuponBienvenida(ctx context.Context, clienteID uint) (string, error)

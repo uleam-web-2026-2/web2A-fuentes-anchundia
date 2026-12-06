@@ -266,11 +266,12 @@
           <h2 id="titulo-puntos-admin">Clientes y recompensas</h2>
           <details class="admin-sucursal">
             <summary>Registrar cliente presencial</summary>
-            <p class="ayuda">Para personas que no usan la web. No requiere correo ni contraseña. Entrega al cliente su número para próximas visitas; consulta primero si ya tiene uno.</p>
+            <p class="ayuda">Busca primero a la persona por número de cliente o teléfono para evitar crear otra ficha. Entrega su número al terminar el registro.</p>
             <form id="form-cliente-presencial" class="formulario">
               <fieldset id="campos-cliente-presencial" class="formulario">
                 <label>Nombre <input name="nombre" maxlength="100" autocomplete="name" required></label>
-                <label>Teléfono (opcional) <input name="telefono" type="tel" maxlength="25" autocomplete="tel"></label>
+                <label>Teléfono <input name="telefono" type="tel" maxlength="25" autocomplete="off" required aria-describedby="telefono-presencial-ayuda"></label>
+                <p id="telefono-presencial-ayuda" class="ayuda">Sirve para encontrar la ficha si el cliente olvida su número.</p>
               </fieldset>
               <button id="registrar-cliente-presencial" class="boton boton-oscuro" type="submit">Registrar cliente presencial</button>
             </form>
@@ -280,6 +281,15 @@
             <label>Número de cliente <input name="cliente_id" type="number" step="1" min="1" required></label>
             <button class="boton boton-oscuro" type="submit">Ver perfil y puntos</button>
           </form>
+          <details id="buscar-cliente-telefono" class="admin-sucursal">
+            <summary>Buscar por teléfono</summary>
+            <p class="ayuda">Solo se muestran fichas de clientes registrados en el local.</p>
+            <form id="form-buscar-telefono" class="formulario">
+              <label>Teléfono del cliente <input name="telefono" type="tel" maxlength="25" autocomplete="off" required></label>
+              <button class="boton boton-borde" type="submit">Buscar cliente</button>
+            </form>
+            <div id="resultados-busqueda-telefono" class="contenido-lista" aria-live="polite"></div>
+          </details>
           <div id="perfil-admin" class="contenido-lista" role="status"></div>
           <details id="canje-mostrador" class="admin-canje-mostrador" hidden>
             <summary>Canjear en mostrador</summary>

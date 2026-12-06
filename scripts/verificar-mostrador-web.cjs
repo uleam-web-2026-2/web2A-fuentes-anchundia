@@ -18,7 +18,7 @@ const server = http.createServer((req, res) => {
 (async () => {
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.LEALCAFE_CHROMIUM });
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
@@ -45,6 +45,11 @@ const server = http.createServer((req, res) => {
           if (registrationGate) await registrationGate;
           if (registrations.length === 1) return route.abort();
           body = { cliente_id: 42 }; status = 201; break;
+        case '/clientes/presenciales/busqueda':
+          body = { clientes: route.request().postDataJSON().telefono === '0991234567'
+            ? [{ id: 41, nombre: 'Otra ficha' }, { id: 42, nombre: 'Ana presencial' }]
+            : [] };
+          break;
         case '/clientes/42': body = { id: 42, nombre: 'Ana presencial', correo: '', telefono: '0991234567', activo: true }; break;
         case '/clientes/42/puntos': body = { nombre: 'Ana presencial', saldo: balance, movimientos: [] }; break;
         case '/compras':
@@ -72,6 +77,9 @@ const server = http.createServer((req, res) => {
     await page.getByText('Registrar cliente presencial', { exact: true }).first().click();
     const register = page.locator('#form-cliente-presencial');
     await register.locator('[name=nombre]').fill('Ana presencial');
+    await register.getByRole('button').click();
+    assert.equal(await register.locator('[name=telefono]').evaluate(input => input.validity.valueMissing), true);
+    assert.deepEqual(registrations, []);
     await register.locator('[name=telefono]').fill('0991234567');
     await register.getByRole('button').click();
     await page.getByText('No pudimos comprobar el registro.', { exact: false }).waitFor();
@@ -81,7 +89,20 @@ const server = http.createServer((req, res) => {
     assert.deepEqual(registrations[0], registrations[1]);
     assert.equal(await page.locator('#form-venta [name=cliente_id]').inputValue(), '42');
     await page.locator('#perfil-admin').getByText('Ana presencial', { exact: true }).waitFor();
-    pass('Registro presencial sin correo ni contraseña; reintento con el mismo identificador y número');
+    pass('Registro presencial con teléfono obligatorio; reintento con el mismo identificador y número');
+    await page.getByText('Buscar por teléfono', { exact: true }).click();
+    const search = page.locator('#form-buscar-telefono');
+    await search.locator('[name=telefono]').fill('0999999999');
+    await search.getByRole('button').click();
+    await page.getByText('No encontramos clientes presenciales con ese teléfono.').waitFor();
+    await search.locator('[name=telefono]').fill('0991234567');
+    await search.getByRole('button').click();
+    const matches = page.locator('#resultados-busqueda-telefono');
+    await matches.getByRole('button', { name: 'Ver perfil de Otra ficha, cliente 41' }).waitFor();
+    await matches.getByRole('button', { name: 'Ver perfil de Ana presencial, cliente 42' }).click();
+    await page.locator('#perfil-admin').getByText('Ana presencial', { exact: true }).waitFor();
+    assert.equal(await page.locator('#form-puntos-admin [name=cliente_id]').inputValue(), '42');
+    pass('Búsqueda por teléfono informa cuando no hay coincidencias y permite elegir una ficha');
     await page.locator('[data-vista-admin=ventas]').click();
     await page.locator('#form-venta [name=sucursal_id]').selectOption('1');
     await page.locator('#form-venta [name=total]').fill('80');
@@ -119,6 +140,7 @@ const server = http.createServer((req, res) => {
     let release;
     registrationGate = new Promise(done => { release = done; });
     await register.locator('[name=nombre]').fill('Otra persona');
+    await register.locator('[name=telefono]').fill('0991122334');
     await register.getByRole('button').click();
     await page.waitForFunction(() => document.querySelector('#registrar-cliente-presencial').disabled);
     await page.locator('#cerrar-sesion').click(); release(); registrationGate = null;

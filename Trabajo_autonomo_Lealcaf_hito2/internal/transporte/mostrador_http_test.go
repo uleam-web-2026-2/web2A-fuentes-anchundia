@@ -67,6 +67,7 @@ func TestMostradorHTTPRolesRegistroSinLoginYReintento(t *testing.T) {
 	cuerpo := `{"solicitud_id":"30000000-0000-4000-8000-000000000001","nombre":"Ana presencial","telefono":"0991234567"}`
 	pedir("POST", "/clientes/presenciales", cuerpo, "", 401)
 	pedir("POST", "/clientes/presenciales", cuerpo, cliente, 403)
+	pedir("POST", "/clientes/presenciales", `{"solicitud_id":"30000000-0000-4000-8000-000000000001","nombre":"Ana presencial"}`, admin, 400)
 	respuesta := pedir("POST", "/clientes/presenciales", cuerpo, admin, 201)
 	var registro struct {
 		ClienteID uint `json:"cliente_id"`
@@ -75,6 +76,27 @@ func TestMostradorHTTPRolesRegistroSinLoginYReintento(t *testing.T) {
 	repetido := pedir("POST", "/clientes/presenciales", cuerpo, admin, 201)
 	if respuesta.Body.String() != repetido.Body.String() {
 		t.Fatal("registro duplicado")
+	}
+	otra := `{"solicitud_id":"30000000-0000-4000-8000-000000000002","nombre":"Berta presencial","telefono":"+593 99 123 4567"}`
+	pedir("POST", "/clientes/presenciales", otra, admin, 201)
+	if err := db.Create(&fidelizacion.Cliente{Nombre: "Cuenta web", Cedula: "0900000019", Correo: "cuenta-web@example.invalid", Telefono: "0991234567", OrigenRegistro: "facebook"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	busqueda := "/clientes/presenciales/busqueda"
+	telefono := `{"telefono":"+593 (99) 123-4567"}`
+	pedir("POST", busqueda, telefono, "", 401)
+	pedir("POST", busqueda, telefono, cliente, 403)
+	pedir("POST", busqueda, `{"telefono":"123"}`, admin, 400)
+	listado := pedir("POST", busqueda, telefono, admin, 200)
+	var coincidencias struct {
+		Clientes []fidelizacion.CoincidenciaClientePresencial
+	}
+	if err := json.Unmarshal(listado.Body.Bytes(), &coincidencias); err != nil {
+		t.Fatal(err)
+	}
+	if len(coincidencias.Clientes) != 2 || coincidencias.Clientes[0].ID != registro.ClienteID ||
+		coincidencias.Clientes[1].Nombre != "Berta presencial" || strings.Contains(listado.Body.String(), "0991234567") {
+		t.Fatal("la búsqueda debe devolver solo las dos fichas presenciales, sin sus teléfonos", listado.Body)
 	}
 	ruta := "/clientes/" + jsonNumero(registro.ClienteID)
 	perfil := pedir("GET", ruta, "", admin, 200)

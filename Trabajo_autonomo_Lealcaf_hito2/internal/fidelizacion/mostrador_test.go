@@ -97,12 +97,13 @@ func TestMostradorValidacionesYReversionDelDescuento(t *testing.T) {
 		{SolicitudID: referenciaRegistroMostrador, Nombre: " "},
 		{SolicitudID: "incorrecta", Nombre: "Ana"},
 		{SolicitudID: referenciaRegistroMostrador, Nombre: "Ana", Telefono: "<script>"},
+		{SolicitudID: referenciaRegistroMostrador, Nombre: "Ana"},
 	} {
 		if _, err := s.RegistrarClientePresencial(ctx, admin, entrada); !errors.Is(err, ErrDatosInvalidos) {
 			t.Fatal("aceptó datos inválidos", err)
 		}
 	}
-	id, err := s.RegistrarClientePresencial(ctx, admin, EntradaClientePresencial{SolicitudID: referenciaRegistroMostrador, Nombre: "Ana"})
+	id, err := s.RegistrarClientePresencial(ctx, admin, EntradaClientePresencial{SolicitudID: referenciaRegistroMostrador, Nombre: "Ana", Telefono: "099 123 4567"})
 	if err != nil {
 		t.Fatal(err)
 	}

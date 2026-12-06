@@ -22,13 +22,25 @@ func (r *RepositorioGORM) CrearClientePresencial(ctx context.Context, cliente Cl
 		if err := tx.Where("correo = ?", cliente.Correo).First(&anterior).Error; err != nil {
 			return err
 		}
-		if anterior.OrigenRegistro != "mostrador" || anterior.Nombre != cliente.Nombre || anterior.Telefono != cliente.Telefono {
+		telefonoAnterior, err := normalizarTelefonoMostrador(anterior.Telefono)
+		if err != nil || anterior.OrigenRegistro != origenMostrador || anterior.Nombre != cliente.Nombre || telefonoAnterior != cliente.Telefono {
 			return ErrSolicitudMostrador
 		}
 		cliente = anterior
 		return nil
 	})
 	return cliente.ID, err
+}
+
+func (r *RepositorioGORM) ClientesPresencialesPorTelefono(ctx context.Context, numeros []string) ([]CoincidenciaClientePresencial, error) {
+	coincidencias := make([]CoincidenciaClientePresencial, 0)
+	// Las fichas anteriores pueden tener espacios o símbolos. El número sigue siendo un parámetro.
+	const filtroTelefono = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(telefono, '+', ''), ' ', ''), '-', ''), '(', ''), ')', '') IN ?"
+	err := r.DB.WithContext(ctx).Model(&Cliente{}).Select("id", "nombre").
+		Where("origen_registro = ?", origenMostrador).
+		Where(filtroTelefono, numeros).
+		Order("nombre, id").Limit(10).Find(&coincidencias).Error
+	return coincidencias, err
 }
 
 func (r *RepositorioGORM) EnMostrador(ctx context.Context, f func(TransaccionMostrador) error) error {
