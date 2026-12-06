@@ -54,6 +54,8 @@ go -C pagos test -mod=readonly ./...
 
 Sin esas variables, las pruebas correspondientes se marcan omitidas; no se consideran verificadas. Los resultados reales, herramientas y límites están en [pruebas-y-seguridad.md](docs/hito3/pruebas-y-seguridad.md).
 
+El [ensayo local MCP/WebSocket](docs/hito3/ensayo-mcp-local.md) comprueba permisos, descuento único y avisos con cuentas ficticias, sin depender de claves IA o servicios externos. Crea un canje local y requiere confirmar que se está usando una base de ensayo.
+
 Para govulncheck, ejecutarlo dentro de **cada** módulo. Para secretos, `gitleaks dir . --redact --config .gitleaks.toml`. El workflow con PostgreSQL de servicio pasó para el commit desplegado `64fae86` en `hito3`. [Verificación del Hito 3](https://github.com/uleam-web-2026-2/web2A-fuentes-anchundia/actions/runs/47469945074)
 
 ## Publicación y evidencias
