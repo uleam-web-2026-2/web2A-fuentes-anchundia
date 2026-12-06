@@ -27,7 +27,7 @@ Excepción legítima a «Datos creíbles»: **prueba**, exclusivamente por la pa
 
 El cliente es una web adaptable con código en `cliente/`. La [portada de prueba](http://localhost:5173/?ref=prueba) muestra el combo de café con pastel por USD 5,00 y el cupón `BIENVENIDA10`. El registro pide nombre, correo y contraseña, y enlaza la página de privacidad. El acceso al panel usa el rol que devuelve la API al iniciar sesión. La [guía de arranque](hito3/pagos.md) describe cómo levantar la web, la API y Pagos.
 
-En la compra el cliente elige una sucursal y un medio de pago simulado. El cupón válido baja el total a USD 4,50. La API registra la solicitud en estado pendiente; la web actualiza el resultado y vuelve a consultar el saldo al aprobarse. El panel de administración consulta las solicitudes recientes, atiende canjes, registra ventas de mostrador y consulta el saldo de clientes.
+En la compra el cliente elige una sucursal y un medio de pago simulado. El cupón válido baja el total a USD 4,50. La API registra la solicitud en estado pendiente y la web vuelve a consultar el saldo al aprobarse. El panel de administración tiene cinco apartados. Abre en Canjes con el filtro «Por atender». Pagos muestra los cobros recientes, Mostrador registra ventas del local, Clientes reúne el perfil y los puntos, y Reportes muestra ventas y recompensas canjeadas por periodo.
 
 El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=prueba` identifica el ensayo. La campaña pública, las métricas y la evaluación de usabilidad se documentarán a partir de las pruebas reales.
 
@@ -43,10 +43,10 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 | `/#canjear` · catálogo y canje (cliente) | `GET /recompensas`, `POST /canjes` | Cargando recompensas… / Solicitando canje… | Aún no hay recompensas disponibles. | No pudimos cargar las recompensas. Inténtalo de nuevo. / No pudimos solicitar el canje. Inténtalo de nuevo. |
 | `/#seguimiento-canje` · Mis canjes (cliente) | `GET /mis-canjes`, `/ws` | Cargando tus canjes… | Aún no tienes canjes. Cuando solicites una recompensa, aparecerá aquí. | No pudimos cargar tus canjes. Inténtalo de nuevo. |
 | `/#seguimiento-canje` · detalle de un canje (cliente) | `GET /canjes/{id}`, `/ws` | Consultando canje… | Selecciona un canje para ver el detalle. | No pudimos consultar el canje. Inténtalo de nuevo. |
-| `/#admin-pagos` · pagos recientes (administrador) | `GET /compras/solicitudes` | Cargando pagos… | Aún no hay pagos de prueba. | No pudimos cargar los pagos. Inténtalo de nuevo. |
-| `/#admin-canjes` · canjes (administrador) | `GET /canjes`, `PATCH /canjes/{id}/estado`, `/ws` | Cargando canjes… / Actualizando canje… | No hay canjes para este filtro. | No pudimos cargar los canjes. Inténtalo de nuevo. / No pudimos actualizar el canje. Inténtalo de nuevo. |
-| `/#form-venta` · venta de mostrador (administrador) | `GET /sucursales`, `POST /compras` | Registrando venta… | Formulario en blanco | No pudimos registrar la venta. Inténtalo de nuevo. |
-| `/#puntos-admin` · puntos de un cliente (administrador) | `GET /clientes/{id}/puntos` | Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar los puntos. Inténtalo de nuevo. |
+| `/#titulo-admin-pagos` · pagos recientes (administrador) | `GET /compras/solicitudes` | Cargando pagos… | Aún no hay pagos en línea. / No hay pagos para este filtro. | No pudimos cargar los pagos. Inténtalo de nuevo. |
+| `/#titulo-admin-canjes` · canjes (administrador) | `GET /canjes`, `PATCH /canjes/{id}/estado`, `GET /recompensas`, `/ws` | Cargando canjes… / Actualizando canje… | No hay canjes para este filtro. | No pudimos cargar los canjes. Inténtalo de nuevo. / No pudimos actualizar el canje. Inténtalo de nuevo. |
+| `/#titulo-venta` · venta de mostrador (administrador) | `GET /sucursales`, `POST /compras` | Registrando venta… | Formulario en blanco | No pudimos registrar la venta. Inténtalo de nuevo. |
+| `/#titulo-puntos-admin` · perfil y puntos (administrador) | `GET /clientes/{id}`, `GET /clientes/{id}/puntos` | Cargando perfil… / Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar el perfil. Inténtalo de nuevo. / No pudimos cargar los puntos. Inténtalo de nuevo. |
 
 Los formularios muestran el mensaje de la API cuando una validación específica impide completar la acción. La página `/privacidad.html` es estática.
 
@@ -60,7 +60,7 @@ En Render se verificó por HTTP el registro, la sesión y una compra simulada co
 | --- | --- | --- | --- | --- |
 | Botón Mi cuenta · ventana del cliente | GET /clientes/{id} | Cargando tu cuenta… | Aún no hay datos para mostrar en tu cuenta. | No pudimos cargar tu cuenta. Inténtalo de nuevo. |
 | /#compra · Ver dirección de la sucursal (cliente) | GET /sucursales/{id} | Cargando la dirección… | Esta sucursal todavía no tiene una dirección registrada. | No pudimos consultar la sucursal. Inténtalo de nuevo. |
-| /#informacion-hito3 (administrador) | GET /clientes/{id}; GET /sucursales/{id} | Cargando información… | Indica los números para consultar la información. | No pudimos consultar la información. Inténtalo de nuevo. |
+| /#titulo-puntos-admin · Consultar dirección de una sucursal (administrador) | GET /sucursales, GET /sucursales/{id} | Cargando dirección… | Sin dirección registrada. | No pudimos cargar la dirección. Inténtalo de nuevo. |
 | /#asistente-hito3 · sección Recompensas (cliente) | POST /recompensas/recomendar | Buscando una recompensa para ti… | No hay recompensas disponibles en este momento. | No pudimos recomendarte una recompensa. Puedes consultar el catálogo. |
 | /#asistente-hito3 · ¿Qué me alcanza? (cliente) | GET /clientes/{id}/puntos; GET /recompensas | Consultando tu saldo y las recompensas… | No hay recompensas disponibles en este momento. | No pudimos consultar tu saldo y las recompensas. Inténtalo de nuevo. |
 | /#reportes-hito3 (administrador) | POST /graphql, ambas consultas de la parte 6 | Cargando reportes… | No hay operaciones en este periodo. | No pudimos cargar los reportes. Inténtalo de nuevo. |

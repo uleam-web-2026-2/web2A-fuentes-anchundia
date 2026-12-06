@@ -198,30 +198,53 @@
           <p class="sobrelinea">Administración</p>
           <h1 id="titulo-admin" tabindex="-1">Panel del local</h1>
         </div>
-        <button id="actualizar-admin" class="boton boton-borde" type="button">Actualizar pagos y canjes</button>
       </div>
-      <div class="columnas">
-        <article class="tarjeta" aria-labelledby="titulo-admin-pagos">
-          <h2 id="titulo-admin-pagos">Pagos de prueba recientes</h2>
+      <nav class="navegacion-cliente navegacion-admin" aria-label="Accesos de administración">
+        <a class="boton boton-borde" href="#titulo-admin-canjes" data-vista-admin="canjes" aria-current="location">Canjes</a>
+        <a class="boton boton-borde" href="#titulo-admin-pagos" data-vista-admin="pagos">Pagos</a>
+        <a class="boton boton-borde" href="#titulo-venta" data-vista-admin="ventas">Mostrador</a>
+        <a class="boton boton-borde" href="#titulo-puntos-admin" data-vista-admin="clientes">Clientes</a>
+        <a class="boton boton-borde" href="#reportes-hito3" data-vista-admin="reportes">Reportes</a>
+      </nav>
+      <div id="vistas-admin" class="vistas-admin">
+        <article class="tarjeta" aria-labelledby="titulo-admin-pagos" data-contenido-admin="pagos" tabindex="-1" hidden>
+          <div class="encabezado-tarjeta">
+            <h2 id="titulo-admin-pagos">Pagos en línea</h2>
+            <button class="boton boton-borde" id="actualizar-pagos-admin" type="button">Actualizar pagos</button>
+          </div>
+          <p class="ayuda admin-intro">Consulta los últimos 50 pagos simulados. El estado se actualiza cuando Pagos procesa el pedido.</p>
+          <label class="filtro admin-filtro">Estado del pago
+            <select id="filtro-pagos-admin">
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Pendientes</option>
+              <option value="pagada">Aprobados</option>
+              <option value="rechazada">Rechazados</option>
+            </select>
+          </label>
           <div id="admin-pagos" class="contenido-lista" aria-live="polite"></div>
         </article>
-        <article class="tarjeta" aria-labelledby="titulo-admin-canjes">
-          <h2 id="titulo-admin-canjes">Canjes en sucursal</h2>
-          <label class="filtro">Filtrar por estado
+        <article class="tarjeta" aria-labelledby="titulo-admin-canjes" data-contenido-admin="canjes" tabindex="-1">
+          <div class="encabezado-tarjeta">
+            <h2 id="titulo-admin-canjes">Canjes en sucursal</h2>
+            <button class="boton boton-borde" id="actualizar-canjes-admin" type="button">Actualizar canjes</button>
+          </div>
+          <label class="filtro admin-filtro">Estado del canje
             <select id="filtro-canjes">
-              <option value="">Todos</option>
-              <option value="solicitado">Solicitado</option>
-              <option value="confirmado">Confirmado</option>
-              <option value="cancelado">Cancelado</option>
+              <option value="solicitado" selected>Por atender</option>
+              <option value="">Todos los estados</option>
+              <option value="confirmado">Confirmados</option>
+              <option value="cancelado">Cancelados</option>
             </select>
           </label>
           <p id="admin-canje-mensaje" class="mensaje" role="status" hidden></p>
           <div id="admin-canjes" class="contenido-lista" aria-live="polite"></div>
         </article>
-        <article class="tarjeta" aria-labelledby="titulo-venta">
+        <article class="tarjeta admin-formulario" aria-labelledby="titulo-venta" data-contenido-admin="ventas" tabindex="-1" hidden>
           <h2 id="titulo-venta">Registrar venta de mostrador</h2>
+          <p class="ayuda admin-intro">Registra una venta del local para acreditar puntos al cliente.</p>
           <form id="form-venta" class="formulario">
-            <label>Número de cliente <input name="cliente_id" type="number" step="1" min="1" required></label>
+            <label>Número de cliente <input name="cliente_id" type="number" step="1" min="1" aria-describedby="ayuda-cliente-venta" required></label>
+            <p class="ayuda" id="ayuda-cliente-venta">El cliente puede verlo en «Mi cuenta».</p>
             <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
             <label>Total en USD <input name="total" type="number" step="0.01" min="0.01" required></label>
             <label>Número de factura <input name="numero_factura" required></label>
@@ -230,13 +253,25 @@
           <p id="venta-mensaje" class="mensaje" role="status" hidden></p>
           <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
         </article>
-        <article class="tarjeta" aria-labelledby="titulo-puntos-admin">
-          <h2 id="titulo-puntos-admin">Consultar puntos de un cliente</h2>
+        <article class="tarjeta admin-formulario" aria-labelledby="titulo-puntos-admin" data-contenido-admin="clientes" tabindex="-1" hidden>
+          <h2 id="titulo-puntos-admin">Consultar cliente</h2>
           <form id="form-puntos-admin" class="formulario">
             <label>Número de cliente <input name="cliente_id" type="number" step="1" min="1" required></label>
-            <button class="boton boton-borde" type="submit">Consultar puntos</button>
+            <button class="boton boton-oscuro" type="submit">Ver perfil y puntos</button>
           </form>
-          <div id="puntos-admin" class="contenido-lista" aria-live="polite"></div>
+          <div id="perfil-admin" class="contenido-lista" role="status"></div>
+          <div id="puntos-admin" class="contenido-lista" aria-live="polite">
+            <p class="ayuda">Ingresa el número de cliente para ver su saldo.</p>
+          </div>
+          <details class="admin-sucursal">
+            <summary>Consultar dirección de una sucursal</summary>
+            <form id="form-sucursal-admin" class="formulario">
+              <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
+              <button class="boton boton-borde" type="submit">Ver dirección</button>
+            </form>
+            <div id="sucursal-admin" class="contenido-lista" role="status"></div>
+            <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
+          </details>
         </article>
       </div>
     </section>

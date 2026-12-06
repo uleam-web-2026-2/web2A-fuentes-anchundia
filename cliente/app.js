@@ -4,8 +4,6 @@ const $ = (selector) => document.querySelector(selector);
 const formulariosPanel = document.querySelectorAll(".panel form");
 const selectoresSucursal = document.querySelectorAll("select[data-sucursales]");
 const reintentosSucursal = document.querySelectorAll("[data-recargar-sucursales]");
-const seccionesCliente = document.querySelectorAll("[data-contenido-cliente]");
-const enlacesCliente = document.querySelectorAll(".navegacion-cliente [data-vista-cliente]");
 const direccionConfigurada = $('meta[name="lealcafe-api"]').content.trim();
 const origenAPI = new URL(direccionConfigurada || (
   location.port === "5173" && location.hostname === "localhost"
@@ -150,17 +148,30 @@ function mostrarSesion(rol = "") {
   $("#panel-admin").hidden = rol !== "administrador";
 }
 
-function mostrarVistaCliente(hash = location.hash) {
+function mostrarVistaPanel(rol, hash) {
+  const admin = rol === "administrador";
+  const contenido = admin ? "data-contenido-admin" : "data-contenido-cliente";
+  const atributoEnlace = admin ? "data-vista-admin" : "data-vista-cliente";
   const destino = document.getElementById(hash.slice(1));
-  const seccion = destino?.closest("[data-contenido-cliente]") ?? $("#compra");
-  const vista = seccion.dataset.contenidoCliente;
+  const seccion = destino?.closest(`[${contenido}]`) ?? $(admin ? '[data-contenido-admin="canjes"]' : "#compra");
+  const vista = seccion.getAttribute(contenido);
   const estabaOculta = seccion.hidden;
-  for (const elemento of seccionesCliente) elemento.hidden = elemento.dataset.contenidoCliente !== vista;
-  for (const enlace of enlacesCliente) {
-    if (enlace.dataset.vistaCliente === vista) enlace.setAttribute("aria-current", "location");
+  for (const elemento of document.querySelectorAll(`[${contenido}]`)) elemento.hidden = elemento.getAttribute(contenido) !== vista;
+  for (const enlace of document.querySelectorAll(`.navegacion-cliente [${atributoEnlace}]`)) {
+    if (enlace.getAttribute(atributoEnlace) === vista) enlace.setAttribute("aria-current", "location");
     else enlace.removeAttribute("aria-current");
   }
   return estabaOculta ? destino : null;
+}
+
+function mostrarVistaCliente(hash = location.hash) {
+  return mostrarVistaPanel("cliente", hash);
+}
+
+function mostrarVistaAdmin(hash = location.hash) {
+  const destino = mostrarVistaPanel("administrador", hash);
+  if ($('[data-contenido-admin="pagos"]').contains(destino)) cargarPagosAdmin(sesion);
+  return destino;
 }
 
 function abrirSesion(datos) {
@@ -177,11 +188,16 @@ function abrirSesion(datos) {
   sesion = cuenta;
   mostrarSesion(cuenta.rol);
   iniciarExtrasHito3(cuenta);
-  cargarSucursales(cuenta);
+  cuenta.consultaSucursales = cargarSucursales(cuenta);
   conectarAvisos(cuenta);
   if (cuenta.rol === "administrador") {
-    actualizarAdmin(cuenta);
-    enfocar("#titulo-admin");
+    cuenta.catalogoAdmin = pedir("/recompensas", { cuenta })
+      .then(({ recompensas }) => new Map(recompensas.map(({ id, nombre }) => [id, nombre])))
+      .catch(() => new Map());
+    const destino = mostrarVistaAdmin();
+    cargarCanjesAdmin(cuenta);
+    if (destino) destino.scrollIntoView();
+    else enfocar("#titulo-admin");
     return;
   }
   const destino = mostrarVistaCliente(cuponPorAplicar ? "#compra" : location.hash);
@@ -212,9 +228,17 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   cuponPorAplicar = "";
   for (const formulario of formulariosPanel) formulario.reset();
   for (const id of ["#compra-mensaje", "#canje-mensaje", "#admin-canje-mensaje", "#venta-mensaje"]) mensaje(id);
-  for (const id of ["#movimientos", "#recompensas", "#mis-canjes", "#canje-propio", "#admin-pagos", "#admin-canjes", "#puntos-admin"]) $(id).replaceChildren();
+  for (const id of ["#movimientos", "#recompensas", "#mis-canjes", "#canje-propio", "#admin-pagos", "#admin-canjes", "#perfil-admin", "#sucursal-admin"]) $(id).replaceChildren();
   $("#opciones-producto").replaceChildren();
-  $("#filtro-canjes").value = "";
+  $("#filtro-canjes").value = "solicitado";
+  $("#filtro-pagos-admin").value = "";
+  $("#actualizar-pagos-admin").disabled = false;
+  $("#actualizar-canjes-admin").disabled = false;
+  $("#form-venta button").disabled = false;
+  $("#form-puntos-admin button").disabled = false;
+  $("#form-sucursal-admin button").disabled = false;
+  $("#panel-admin .admin-sucursal").open = false;
+  estadoLista("#puntos-admin", "Ingresa el número de cliente para ver su saldo.");
   $("#saldo-puntos").textContent = "—";
   $("#numero-cliente").textContent = "—";
   $("#datos-cliente").replaceChildren();
@@ -247,6 +271,7 @@ function conectarAvisos(cuenta) {
       if (cuenta.canjeConsultado) consultarCanje(cuenta, cuenta.canjeConsultado);
       cargarPuntos(cuenta);
     }
+    if (cuenta.rol === "administrador" && cuenta.yaConectado) cargarCanjesAdmin(cuenta);
     cuenta.yaConectado = true;
   });
   socket.addEventListener("message", ({ data }) => {
@@ -751,44 +776,73 @@ async function consultarCanje(cuenta, id) {
 }
 
 async function cargarPagosAdmin(cuenta) {
+  if (cuenta?.rol !== "administrador" || cuenta !== sesion || cuenta.consultaPagosAdmin) return;
+  const boton = $("#actualizar-pagos-admin");
+  cuenta.consultaPagosAdmin = true;
+  boton.disabled = true;
   estadoLista("#admin-pagos", "Cargando pagos…");
   try {
     const { solicitudes } = await pedir("/compras/solicitudes", { cuenta });
-    if (!solicitudes.length) {
-      estadoLista("#admin-pagos", "Aún no hay pagos de prueba.");
-      return;
-    }
-    $("#admin-pagos").replaceChildren(lista(solicitudes.map((pago) => {
-      const producto = pago.producto_nombre ?? (pago.producto === "combo_cafe_pastel" ? "Café con pastel" : pago.producto);
-      const item = fila(producto, nodo("strong", estadoPago[pago.estado], `estado-${pago.estado}`));
-      item.dataset.pagoId = pago.pago_id;
-      const monto = pago.estado === "pagada" ? pago.monto_pagado_centavos : pago.monto_centavos;
-      const montoLegible = formatoUSD.format(monto / 100);
-      item.append(nodo("p", `Cliente #${pago.cliente_id} · Sucursal #${pago.sucursal_id} · ${montoLegible}`, "ayuda"),
-        nodo("p", textoFecha(pago.fecha), "ayuda"), nodo("p", pago.pago_id, "ayuda"));
-      return item;
-    })));
+    await cuenta.consultaSucursales;
+    if (sesion !== cuenta) return;
+    cuenta.pagosAdmin = solicitudes;
+    mostrarPagosAdmin(cuenta);
   } catch {
     if (sesion === cuenta) estadoLista("#admin-pagos", "No pudimos cargar los pagos. Inténtalo de nuevo.", true);
+  } finally {
+    cuenta.consultaPagosAdmin = false;
+    if (sesion === cuenta) boton.disabled = false;
   }
 }
 
+function mostrarPagosAdmin(cuenta) {
+  if (cuenta !== sesion || !cuenta?.pagosAdmin) return;
+  const filtro = $("#filtro-pagos-admin").value;
+  const pagos = cuenta.pagosAdmin.filter(({ estado }) => !filtro || estado === filtro);
+  if (!pagos.length) {
+    estadoLista("#admin-pagos", filtro ? "No hay pagos para este filtro." : "Aún no hay pagos en línea.");
+    return;
+  }
+  $("#admin-pagos").replaceChildren(lista(pagos.map((pago) => {
+    const producto = pago.producto_nombre ?? (pago.producto === "combo_cafe_pastel" ? "Café con pastel" : pago.producto);
+    const item = fila(producto, nodo("strong", estadoPago[pago.estado], `estado-etiqueta estado-${pago.estado}`));
+    item.dataset.pagoId = pago.pago_id;
+    const aprobado = pago.estado === "pagada";
+    const monto = aprobado ? pago.monto_pagado_centavos : pago.monto_centavos;
+    const sucursal = cuenta.sucursales.get(pago.sucursal_id) ?? `Sucursal #${pago.sucursal_id}`;
+    item.append(nodo("p", `Cliente #${pago.cliente_id} · ${sucursal} · ${textoFecha(pago.fecha)}`, "ayuda"),
+      nodo("p", `${aprobado ? "Total pagado" : "Monto del pedido"}: ${formatoUSD.format(monto / 100)}`, "admin-monto"),
+      nodo("p", `Referencia: ${pago.pago_id}`, "ayuda"));
+    return item;
+  })));
+}
+
 async function cargarCanjesAdmin(cuenta) {
+  if (cuenta?.rol !== "administrador" || cuenta !== sesion) return;
   const filtro = $("#filtro-canjes").value;
   const consulta = Symbol();
+  const boton = $("#actualizar-canjes-admin");
   cuenta.consultaCanjes = consulta;
+  boton.disabled = true;
   estadoLista("#admin-canjes", "Cargando canjes…");
   try {
-    const { canjes } = await pedir(filtro ? `/canjes?estado=${encodeURIComponent(filtro)}` : "/canjes", { cuenta });
-    if (cuenta.consultaCanjes !== consulta) return;
+    const [{ canjes }, recompensas] = await Promise.all([
+      pedir(filtro ? `/canjes?estado=${encodeURIComponent(filtro)}` : "/canjes", { cuenta }),
+      cuenta.catalogoAdmin,
+      cuenta.consultaSucursales,
+    ]);
+    if (sesion !== cuenta || cuenta.consultaCanjes !== consulta) return;
     if (!canjes.length) {
       estadoLista("#admin-canjes", "No hay canjes para este filtro.");
       return;
     }
     $("#admin-canjes").replaceChildren(lista(canjes.map((canje) => {
-      const item = fila(`Canje #${canje.id}`, nodo("strong", estadoCanje[canje.estado], `estado-${canje.estado}`));
+      const item = fila(`Canje #${canje.id}`, nodo("strong", estadoCanje[canje.estado], `estado-etiqueta estado-${canje.estado}`));
       item.dataset.canjeId = canje.id;
-      item.append(nodo("p", `Cliente #${canje.cliente_id} · Sucursal #${canje.sucursal_id} · ${canje.puntos_utilizados} pts`, "ayuda"));
+      const sucursal = cuenta.sucursales.get(canje.sucursal_id) ?? `Sucursal #${canje.sucursal_id}`;
+      const recompensa = recompensas.get(canje.recompensa_id) ?? `Recompensa #${canje.recompensa_id}`;
+      item.append(nodo("p", `Cliente #${canje.cliente_id} · ${sucursal} · ${textoFecha(canje.fecha)}`, "ayuda"),
+        nodo("p", `${recompensa} · ${formatoEntero.format(canje.puntos_utilizados)} puntos`, "ayuda"));
       if (canje.estado === "solicitado") {
         const acciones = nodo("div", "", "acciones-canje");
         for (const [estado, etiqueta, clase] of [["confirmado", "Confirmar", "boton-oscuro"], ["cancelado", "Cancelar", "boton-borde"]]) {
@@ -806,11 +860,13 @@ async function cargarCanjesAdmin(cuenta) {
     if (sesion === cuenta && cuenta.consultaCanjes === consulta) {
       estadoLista("#admin-canjes", "No pudimos cargar los canjes. Inténtalo de nuevo.", true);
     }
+  } finally {
+    if (sesion === cuenta && cuenta.consultaCanjes === consulta) boton.disabled = false;
   }
 }
 
 async function cambiarCanje(cuenta, id, estado) {
-  if (cuenta.cambiandoCanje) return;
+  if (cuenta !== sesion || cuenta.cambiandoCanje) return;
   cuenta.cambiandoCanje = true;
   mensaje("#admin-canje-mensaje", "Actualizando canje…");
   try {
@@ -824,11 +880,46 @@ async function cambiarCanje(cuenta, id, estado) {
   }
 }
 
-async function actualizarAdmin(cuenta) {
-  const boton = $("#actualizar-admin");
+async function consultarClienteAdmin(evento) {
+  evento.preventDefault();
+  const cuenta = sesion;
+  if (cuenta?.rol !== "administrador") return;
+  const formulario = evento.currentTarget;
+  const boton = formulario.querySelector("button");
+  const id = Number(formulario.elements.cliente_id.value);
+  if (boton.disabled) return;
   boton.disabled = true;
-  await Promise.all([cargarPagosAdmin(cuenta), cargarCanjesAdmin(cuenta)]);
-  boton.disabled = false;
+  estadoLista("#perfil-admin", "Cargando perfil…");
+  const puntos = cargarPuntos(cuenta, id, "#puntos-admin");
+  try {
+    const perfil = await pedir(`/clientes/${id}`, { cuenta });
+    $("#perfil-admin").replaceChildren(nodo("strong", perfil.nombre), nodo("p", `Cliente #${id} · ${perfil.correo}`, "ayuda"));
+  } catch (error) {
+    if (sesion === cuenta) estadoLista("#perfil-admin", detalleError(error, "No pudimos cargar el perfil. Inténtalo de nuevo."), true);
+  } finally {
+    await puntos;
+    if (sesion === cuenta) boton.disabled = false;
+  }
+}
+
+async function consultarSucursalAdmin(evento) {
+  evento.preventDefault();
+  const cuenta = sesion;
+  const formulario = evento.currentTarget;
+  const boton = formulario.querySelector("button");
+  const id = Number(formulario.elements.sucursal_id.value);
+  if (cuenta?.rol !== "administrador" || boton.disabled || !id) return;
+  boton.disabled = true;
+  estadoLista("#sucursal-admin", "Cargando dirección…");
+  try {
+    const sucursal = await pedir(`/sucursales/${id}`, { cuenta });
+    $("#sucursal-admin").replaceChildren(nodo("strong", sucursal.nombre),
+      nodo("p", sucursal.direccion || "Sin dirección registrada.", "ayuda"));
+  } catch (error) {
+    if (sesion === cuenta) estadoLista("#sucursal-admin", detalleError(error, "No pudimos cargar la dirección. Inténtalo de nuevo."), true);
+  } finally {
+    if (sesion === cuenta) boton.disabled = false;
+  }
 }
 
 async function registrarVenta(evento) {
@@ -843,6 +934,8 @@ async function registrarVenta(evento) {
     return;
   }
   cuenta.registrandoVenta = true;
+  const boton = formulario.querySelector("button");
+  boton.disabled = true;
   mensaje("#venta-mensaje", "Registrando venta…");
   try {
     const resultado = await pedir("/compras", {
@@ -855,6 +948,7 @@ async function registrarVenta(evento) {
     if (sesion === cuenta) mensaje("#venta-mensaje", detalleError(error, "No pudimos registrar la venta. Inténtalo de nuevo."), true);
   } finally {
     cuenta.registrandoVenta = false;
+    if (sesion === cuenta) boton.disabled = false;
   }
 }
 
@@ -867,15 +961,18 @@ $("#form-login").addEventListener("submit", ingresar);
 $("#form-registro").addEventListener("submit", registrar);
 $("#cerrar-sesion").addEventListener("click", () => cerrarSesion());
 document.addEventListener("click", (evento) => {
-  const enlace = evento.target.closest("a[data-vista-cliente]");
-  if (enlace && sesion?.rol === "cliente" && !evento.ctrlKey && !evento.metaKey && !evento.shiftKey && !evento.altKey) {
-    mostrarVistaCliente(enlace.hash);
-  }
+  if (!sesion || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+  const admin = sesion.rol === "administrador";
+  const enlace = evento.target.closest(admin ? "a[data-vista-admin]" : "a[data-vista-cliente]");
+  if (enlace) (admin ? mostrarVistaAdmin : mostrarVistaCliente)(enlace.hash);
 });
 window.addEventListener("hashchange", () => {
-  if (sesion?.rol !== "cliente") return;
+  if (!sesion) return;
+  const admin = sesion.rol === "administrador";
   const destino = document.getElementById(location.hash.slice(1));
-  if (!location.hash || destino?.closest("[data-contenido-cliente]")) mostrarVistaCliente()?.scrollIntoView();
+  if (!location.hash || destino?.closest(admin ? "[data-contenido-admin]" : "[data-contenido-cliente]")) {
+    (admin ? mostrarVistaAdmin : mostrarVistaCliente)()?.scrollIntoView();
+  }
 });
 $("#form-compra").elements.cupon.addEventListener("input", () => cajaCompra(sesion));
 $("#opciones-producto").addEventListener("change", () => cajaCompra(sesion));
@@ -905,10 +1002,12 @@ $("#form-consulta-canje").addEventListener("submit", (evento) => {
   consultarCanje(sesion, Number(evento.currentTarget.elements.id.value));
   enfocar("#canje-propio");
 });
-$("#actualizar-admin").addEventListener("click", () => actualizarAdmin(sesion));
+$("#actualizar-canjes-admin").addEventListener("click", () => cargarCanjesAdmin(sesion));
+$("#actualizar-pagos-admin").addEventListener("click", () => cargarPagosAdmin(sesion));
+$("#filtro-pagos-admin").addEventListener("change", () => {
+  if (sesion && !sesion.consultaPagosAdmin) mostrarPagosAdmin(sesion);
+});
 $("#filtro-canjes").addEventListener("change", () => cargarCanjesAdmin(sesion));
 $("#form-venta").addEventListener("submit", registrarVenta);
-$("#form-puntos-admin").addEventListener("submit", (evento) => {
-  evento.preventDefault();
-  cargarPuntos(sesion, Number(evento.currentTarget.elements.cliente_id.value), "#puntos-admin");
-});
+$("#form-puntos-admin").addEventListener("submit", consultarClienteAdmin);
+$("#form-sucursal-admin").addEventListener("submit", consultarSucursalAdmin);

@@ -69,57 +69,104 @@ function iniciarExtrasHito3(account) {
     mostrarRecomendadorCliente(account);
     return;
   }
-  mostrarConsultasHito3(account);
-  const section = document.createElement("section");
+  mostrarReportesHito3(account);
+}
+
+function mostrarReportesHito3(account) {
+  const section = nodo("article", "", "tarjeta admin-formulario");
+  section.id = "reportes-hito3";
+  section.dataset.contenidoAdmin = "reportes";
   section.dataset.hito3Panel = "";
-  section.className = "tarjeta";
-  const title = document.createElement("h2");
-  const form = document.createElement("form");
-  form.className = "formulario";
-  const output = document.createElement("div");
-  output.setAttribute("role", "status");
-  output.setAttribute("aria-live", "polite");
-  const button = document.createElement("button");
-  button.className = "boton boton-oscuro";
+  section.hidden = true;
+  section.tabIndex = -1;
+  const title = nodo("h2", "Reportes");
+  title.id = "titulo-reportes-admin";
+  section.setAttribute("aria-labelledby", title.id);
+  const form = nodo("form", "", "formulario admin-periodo");
+  const status = nodo("p", "Elige un periodo para consultar los reportes.", "ayuda");
+  status.setAttribute("role", "status");
+  const output = nodo("div", "", "admin-reportes");
+  const button = nodo("button", "Consultar reportes", "boton boton-oscuro");
   button.type = "submit";
-  const field = (labelText, name, type) => {
-    const label = document.createElement("label");
-    label.append(document.createTextNode(labelText));
+  const field = (labelText, name) => {
+    const label = nodo("label", labelText);
     const input = document.createElement("input");
-    input.name = name; input.type = type; input.required = true;
-    label.append(input); form.append(label); return input;
+    input.name = name;
+    input.type = "date";
+    input.required = true;
+    label.append(input);
+    form.append(label);
+    return input;
   };
-  {
-    section.id = "reportes-hito3";
-    title.textContent = "Reportes";
-    const from = field("Desde", "desde", "date");
-    const to = field("Hasta", "hasta", "date");
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });
-    from.value = `${today.slice(0, 7)}-01`; to.value = today;
-    button.textContent = "Consultar reportes";
-    output.textContent = "Elige un periodo para consultar los reportes.";
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault(); button.disabled = true; output.textContent = "Cargando reportes…";
-      try {
-        const query = `query Reportes($desde: String!, $hasta: String!) {
-          ventas(desde: $desde, hasta: $hasta) { fecha estado cantidad totalCentavos }
-          recompensasMasCanjeadas(desde: $desde, hasta: $hasta) { id nombre cantidad }
-        }`;
-        const result = await pedir("/graphql", { metodo: "POST", cuenta: account, cuerpo: { query, variables: { desde: from.value, hasta: to.value } } });
-        if (result.errors) throw new Error("reporte no disponible");
-        output.replaceChildren();
-        const rows = [
-          ...result.data.ventas.map((v) => `${v.fecha} · ${v.estado} · ${v.cantidad} operaciones · USD ${(v.totalCentavos / 100).toFixed(2)}`),
-          ...result.data.recompensasMasCanjeadas.map((r) => `${r.nombre} · ${r.cantidad} canjes confirmados`),
-        ];
-        if (!rows.length) output.textContent = "No hay operaciones en este periodo.";
-        for (const text of rows) { const p = document.createElement("p"); p.textContent = text; output.append(p); }
-      } catch { if (sesion === account) output.textContent = "No pudimos cargar los reportes. Inténtalo de nuevo."; }
-      finally { button.disabled = false; }
-    });
-    document.querySelector("#panel-admin").append(section);
+  const from = field("Desde", "desde");
+  const to = field("Hasta", "hasta");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });
+  from.value = `${today.slice(0, 7)}-01`;
+  to.value = today;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (button.disabled || sesion !== account) return;
+    output.replaceChildren();
+    if (from.value > to.value) {
+      status.textContent = "La fecha desde debe ser anterior o igual a la fecha hasta.";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "Cargando reportes…";
+    try {
+      const query = `query Reportes($desde: String!, $hasta: String!) {
+        ventas(desde: $desde, hasta: $hasta) { fecha estado cantidad totalCentavos }
+        recompensasMasCanjeadas(desde: $desde, hasta: $hasta) { id nombre cantidad }
+      }`;
+      const result = await pedir("/graphql", { metodo: "POST", cuenta: account, cuerpo: { query, variables: { desde: from.value, hasta: to.value } } });
+      if (result.errors) throw new Error("reporte no disponible");
+      const { ventas, recompensasMasCanjeadas } = result.data;
+      status.textContent = ventas.length || recompensasMasCanjeadas.length
+        ? "Reportes actualizados."
+        : "No hay operaciones en este periodo.";
+      if (!ventas.length && !recompensasMasCanjeadas.length) return;
+      const filasVentas = ventas.map(({ fecha, estado, cantidad, totalCentavos }) => [
+        fecha.split("-").reverse().join("/"), estadoPago[estado] ?? estado,
+        formatoEntero.format(cantidad), formatoUSD.format(totalCentavos / 100),
+      ]);
+      const filasRecompensas = recompensasMasCanjeadas.map(({ nombre, cantidad }) => [nombre, formatoEntero.format(cantidad)]);
+      output.append(
+        tablaReporte("Ventas por fecha", ["Fecha", "Estado", "Operaciones", "Total"], filasVentas, "No hay ventas en este periodo."),
+        tablaReporte("Recompensas más canjeadas", ["Recompensa", "Canjes confirmados"], filasRecompensas, "No hay canjes confirmados en este periodo."),
+      );
+    } catch {
+      if (sesion === account) status.textContent = "No pudimos cargar los reportes. Inténtalo de nuevo.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+  form.append(button);
+  section.append(title, form, status, output);
+  $("#vistas-admin").append(section);
+}
+
+function tablaReporte(titulo, columnas, filas, sinDatos) {
+  if (!filas.length) {
+    const bloque = nodo("div", "", "admin-reporte-vacio");
+    bloque.append(nodo("h3", titulo), nodo("p", sinDatos, "ayuda"));
+    return bloque;
   }
-  form.append(button); section.append(title, form, output);
+  const bloque = nodo("div", "", "admin-tabla");
+  const tabla = document.createElement("table");
+  const cabecera = tabla.createTHead().insertRow();
+  tabla.prepend(nodo("caption", titulo));
+  for (const columna of columnas) {
+    const celda = nodo("th", columna);
+    celda.scope = "col";
+    cabecera.append(celda);
+  }
+  const cuerpo = tabla.createTBody();
+  for (const datos of filas) {
+    const filaDatos = cuerpo.insertRow();
+    for (const valor of datos) filaDatos.insertCell().textContent = valor;
+  }
+  bloque.append(tabla);
+  return bloque;
 }
 
 function mostrarRecomendadorCliente(cuenta) {
@@ -258,7 +305,6 @@ async function cargarPerfilCliente(cuenta) {
     }
   }
 }
-
 async function consultarSucursalCliente(cuenta) {
   if (!cuenta || sesion !== cuenta) return;
   const consulta = Symbol();
@@ -281,32 +327,4 @@ async function consultarSucursalCliente(cuenta) {
       reintentar.hidden = false;
     }
   }
-}
-
-function mostrarConsultasHito3(account) {
-  const section = document.createElement("section");
-  section.dataset.hito3Panel = ""; section.className = "tarjeta"; section.id = "informacion-hito3";
-  const title = document.createElement("h2"); title.textContent = "Información de cuenta y sucursal";
-  const form = document.createElement("form"); form.className = "formulario";
-  const label = document.createElement("label"); label.textContent = "Número de cliente";
-  const customer = document.createElement("input"); customer.type = "number"; customer.min = "1"; customer.required = true;
-  label.append(customer); form.append(label);
-  const branchLabel = document.createElement("label"); branchLabel.textContent = "Número de sucursal";
-  const branch = document.createElement("input"); branch.type = "number"; branch.min = "1"; branch.required = true; branch.value = "1";
-  branchLabel.append(branch); form.append(branchLabel);
-  const button = document.createElement("button"); button.type = "submit"; button.className = "boton boton-borde"; button.textContent = "Consultar información"; form.append(button);
-  const output = document.createElement("p"); output.setAttribute("role", "status"); output.textContent = "Indica los números para consultar la información.";
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault(); button.disabled = true; output.textContent = "Cargando información…";
-    try {
-      const [profile, locationInfo] = await Promise.all([
-        pedir(`/clientes/${encodeURIComponent(customer.value)}`, { cuenta: account }),
-        pedir(`/sucursales/${encodeURIComponent(branch.value)}`, { cuenta: account }),
-      ]);
-      output.textContent = `${profile.nombre} · ${profile.correo} · ${locationInfo.nombre}: ${locationInfo.direccion || "Sin dirección registrada."}`;
-    } catch (error) { if (sesion === account) output.textContent = detalleError(error, "No pudimos consultar la información. Inténtalo de nuevo."); }
-    finally { button.disabled = false; }
-  });
-  section.append(title, form, output);
-  document.querySelector("#panel-admin").append(section);
 }

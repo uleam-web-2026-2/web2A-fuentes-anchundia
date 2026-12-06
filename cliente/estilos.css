@@ -197,6 +197,47 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 #panel-cliente .columnas { grid-template-columns: minmax(0, 1fr); }
 #panel-cliente .tarjeta, #recompensas .elemento { scroll-margin-top: 4.5rem; }
 
+#panel-admin { max-width: 52rem; margin-inline: auto; }
+#vistas-admin [id] { scroll-margin-top: 4.5rem; }
+.admin-filtro, .admin-formulario .formulario { margin-block: 1rem; }
+.admin-formulario .formulario { max-width: 28rem; }
+.admin-intro { margin-block: .6rem; }
+#form-venta .ayuda { margin-top: -.55rem; }
+.admin-sucursal {
+  margin-top: 1.25rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--linea);
+}
+.admin-sucursal summary { max-width: fit-content; cursor: pointer; font-weight: 650; }
+#perfil-admin:not(:empty) { padding: .8rem; background: var(--papel); border-radius: .65rem; }
+#admin-pagos .elemento-top, #admin-canjes .elemento-top { align-items: center; margin-bottom: .3rem; }
+.estado-etiqueta {
+  flex: 0 0 auto;
+  padding: .24rem .56rem;
+  border-radius: .5rem;
+  background: var(--verde-claro);
+  font-size: .82rem;
+}
+.estado-etiqueta:is(.estado-pendiente, .estado-solicitado) { background: #f5ede0; }
+.estado-etiqueta:is(.estado-rechazada, .estado-cancelado) { background: #f9e8e4; }
+.admin-monto { margin: .2rem 0; font-weight: 650; }
+.admin-reportes { display: grid; gap: 1rem; }
+.admin-reportes:not(:empty) { margin-top: 1rem; }
+.admin-tabla { overflow-x: auto; border: 1px solid var(--linea); border-radius: .65rem; }
+.admin-tabla table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.admin-tabla caption, .admin-reporte-vacio h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: start;
+}
+.admin-tabla caption, .admin-tabla :is(th, td) { padding: .55rem .65rem; }
+.admin-tabla :is(th, td) { border-top: 1px solid var(--linea); text-align: start; }
+.admin-tabla :is(caption, th) { background: var(--papel); }
+.admin-tabla :is(th, td):last-child { text-align: end; }
+.admin-reporte-vacio h3 { margin: 0 0 .25rem; }
+#reportes-hito3 .admin-periodo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-periodo button { grid-column: 1 / -1; }
+
 .columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
 .productos-compra { margin: 0; padding: 0; min-width: 0; border: 0; }
 .productos-compra legend { padding: 0; margin-bottom: .4rem; font-size: .93rem; font-weight: 650; }
@@ -364,6 +405,8 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 @media (max-width: 39rem) {
   .columnas { grid-template-columns: 1fr; }
   .navegacion-cliente { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .navegacion-cliente.navegacion-admin { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #vistas-admin [id] { scroll-margin-top: 7.5rem; }
   .navegacion-cliente .boton { padding-inline: .25rem; font-size: .86rem; }
   .barra-interior { min-height: 4.1rem; }
   .barra-acciones { justify-content: end; gap: .2rem; }
@@ -374,6 +417,7 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 @media (max-width: 26rem) {
   .navegacion-cliente { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #panel-cliente .tarjeta, #recompensas .elemento, #canje-propio { scroll-margin-top: 7.5rem; }
+  .admin-tabla :is(th, td) { padding-inline: .34rem; font-size: .82rem; }
 }
 
 @media (forced-colors: active) {
