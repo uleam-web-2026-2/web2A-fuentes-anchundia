@@ -38,9 +38,9 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 | `/#cuenta` · crear cuenta (público) | `POST /registro` | Creando la cuenta… | Formulario en blanco | No pudimos crear la cuenta. Inténtalo de nuevo. |
 | `/#compra` · sucursal (ambos roles) | `GET /sucursales` | Cargando sucursales… | No hay sucursales activas. | No se pudieron cargar las sucursales. |
 | `/#compra` · pedido (cliente) | `POST /compras/solicitudes`, `GET /compras/solicitudes/{id}`, `/ws` | Enviando solicitud de pago… | Aún no tienes un pago en esta sesión. | No pudimos confirmar el envío. Reintenta sin cambiar la solicitud. / No pudimos consultar el estado del pago. Inténtalo de nuevo. |
-| `/#movimientos` · mis puntos (cliente) | `GET /clientes/{id}/puntos` | Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar los puntos. Inténtalo de nuevo. |
-| `/#recompensas` · catálogo y canje (cliente) | `GET /recompensas`, `POST /canjes` | Cargando recompensas… / Solicitando canje… | Aún no hay recompensas disponibles. | No pudimos cargar las recompensas. Inténtalo de nuevo. / No pudimos solicitar el canje. Inténtalo de nuevo. |
-| `/#canje-propio` · consultar canje (cliente) | `GET /canjes/{id}`, `/ws` | Consultando canje… | Campo de número en blanco | No pudimos consultar el canje. Inténtalo de nuevo. |
+| `/#mis-puntos` · mis puntos (cliente) | `GET /clientes/{id}/puntos` | Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar los puntos. Inténtalo de nuevo. |
+| `/#canjear` · catálogo y canje (cliente) | `GET /recompensas`, `POST /canjes` | Cargando recompensas… / Solicitando canje… | Aún no hay recompensas disponibles. | No pudimos cargar las recompensas. Inténtalo de nuevo. / No pudimos solicitar el canje. Inténtalo de nuevo. |
+| `/#seguimiento-canje` · consultar canje (cliente) | `GET /canjes/{id}`, `/ws` | Consultando canje… | Aquí verás el estado de tu canje. Si ya tienes un número, puedes consultarlo arriba. | No pudimos consultar el canje. Inténtalo de nuevo. |
 | `/#admin-pagos` · pagos recientes (administrador) | `GET /compras/solicitudes` | Cargando pagos… | Aún no hay pagos de prueba. | No pudimos cargar los pagos. Inténtalo de nuevo. |
 | `/#admin-canjes` · canjes (administrador) | `GET /canjes`, `PATCH /canjes/{id}/estado`, `/ws` | Cargando canjes… / Actualizando canje… | No hay canjes para este filtro. | No pudimos cargar los canjes. Inténtalo de nuevo. / No pudimos actualizar el canje. Inténtalo de nuevo. |
 | `/#form-venta` · venta de mostrador (administrador) | `GET /sucursales`, `POST /compras` | Registrando venta… | Formulario en blanco | No pudimos registrar la venta. Inténtalo de nuevo. |
@@ -56,13 +56,17 @@ En Render se verificó por HTTP el registro, la sesión y una compra simulada co
 
 | Pantalla o sección (rol) | API | Carga | Sin datos | Error general |
 | --- | --- | --- | --- | --- |
-| /#informacion-hito3 (ambos roles; perfil propio en cliente) | GET /clientes/{id}; GET /sucursales/{id} | Cargando información… | Indica los números para consultar la información. | No pudimos consultar la información. Inténtalo de nuevo. |
-| /#asistente-hito3 (cliente) | POST /recompensas/recomendar | Consultando recomendaciones… | No hay recompensas disponibles en este momento. | El asistente no está disponible. Puedes consultar el catálogo. |
+| /#informacion-hito3 · Mi cuenta (cliente) | GET /clientes/{id} | Cargando tu cuenta… | Aún no hay datos para mostrar en tu cuenta. | No pudimos cargar tu cuenta. Inténtalo de nuevo. |
+| /#informacion-hito3 · dirección de la sucursal (cliente) | GET /sucursales/{id} | Cargando la dirección… | Esta sucursal todavía no tiene una dirección registrada. | No pudimos consultar la sucursal. Inténtalo de nuevo. |
+| /#informacion-hito3 (administrador) | GET /clientes/{id}; GET /sucursales/{id} | Cargando información… | Indica los números para consultar la información. | No pudimos consultar la información. Inténtalo de nuevo. |
+| /#asistente-hito3 · sección Recompensas (cliente) | POST /recompensas/recomendar | Buscando una recompensa para ti… | No hay recompensas disponibles en este momento. | No pudimos recomendarte una recompensa. Puedes consultar el catálogo. |
 | /#reportes-hito3 (administrador) | POST /graphql, ambas consultas de la parte 6 | Cargando reportes… | No hay operaciones en este periodo. | No pudimos cargar los reportes. Inténtalo de nuevo. |
 | Portada y registro (público/cliente) | POST /embudo/visitas; POST /embudo/asociar al ingresar | El flujo de registro conserva sus estados originales | Sin referencia reconocida no se registra llegada de campaña | Un fallo de medición no impide registrarse ni comprar |
 | MCP Inspector o Claude (actor autenticado) | POST /mcp | Estado del cliente MCP | Catálogo o consulta vacía según negocio | Rechazo 401/403/422 según sesión, permiso o transición |
 
 Los componentes nuevos reutilizan las clases CSS existentes. La sesión continúa en memoria y se retiran sus paneles al salir. El contrato canónico nuevo es docs/openapi.yaml y su HTML docs/api.html; el contrato recibido en el módulo se conserva como corte histórico.
+
+El cliente tiene accesos a **Pedir**, **Mis puntos** y **Recompensas**. El pedido anticipa subtotal, descuento y total estimado. El comprobante ofrece un acceso al saldo. El catálogo indica cuántos puntos faltan y el estado del canje se actualiza cuando llega el aviso de la API. La sección **Mi cuenta** muestra el número de cliente.
 
 ## 3. Matriz rol × ruta
 

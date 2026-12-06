@@ -79,7 +79,7 @@ function mostrarCuenta(registro, texto = "", moverFoco = true) {
   $("#titulo-cuenta").textContent = registro ? "Crear cuenta" : "Iniciar sesión";
   $("#detalle-cuenta").textContent = registro
     ? "Regístrate para ganar puntos y elegir recompensas."
-    : "Consulta tus puntos, pide el combo o solicita un canje.";
+    : "Pide, consulta tus puntos o solicita un canje.";
   mensaje("#cuenta-mensaje", texto);
   if (moverFoco) enfocar("#titulo-cuenta");
 }
@@ -139,8 +139,9 @@ function mostrarSesion(rol = "") {
   $("#muestra-login").hidden = !invitado;
   $("#muestra-registro").hidden = !invitado;
   $("#cerrar-sesion").hidden = invitado;
-  $("#rol-sesion").hidden = invitado;
-  $("#rol-sesion").textContent = rol === "administrador" ? "Administrador" : "Cliente";
+  $("#rol-sesion").hidden = rol !== "administrador";
+  $("#rol-sesion").textContent = rol === "administrador" ? "Administrador" : "";
+  $("#enlace-mi-cuenta").hidden = rol !== "cliente";
   $("#panel-cliente").hidden = rol !== "cliente";
   $("#panel-admin").hidden = rol !== "administrador";
 }
@@ -167,6 +168,8 @@ function abrirSesion(datos) {
     return;
   }
   cajaCompra(cuenta, cuponPorAplicar);
+  $("#numero-cliente").textContent = formatoEntero.format(cuenta.clienteId);
+  cargarPerfilCliente(cuenta);
   cargarProductosCompra(cuenta);
   cargarPuntos(cuenta);
   cargarRecompensas(cuenta);
@@ -190,6 +193,12 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   $("#opciones-producto").replaceChildren();
   $("#filtro-canjes").value = "";
   $("#saldo-puntos").textContent = "—";
+  $("#numero-cliente").textContent = "—";
+  $("#datos-cliente").replaceChildren();
+  $("#recargar-perfil").hidden = true;
+  $("#form-detalle-sucursal button").disabled = true;
+  estadoLista("#direccion-sucursal", "Elige una sucursal para ver su dirección.");
+  estadoLista("#canje-propio", "Aquí verás el estado de tu canje. Si ya tienes un número, puedes consultarlo arriba.");
   pintarPago(null);
   mostrarSesion();
   mostrarCuenta(false, texto);
@@ -252,7 +261,10 @@ async function cargarSucursales(cuenta) {
       for (const boton of reintentosSucursal) boton.hidden = false;
     }
   } finally {
-    if (sesion === cuenta && cuenta.rol === "cliente") cajaCompra(cuenta);
+    if (sesion === cuenta && cuenta.rol === "cliente") {
+      $("#form-detalle-sucursal button").disabled = $("#form-detalle-sucursal select").disabled;
+      cajaCompra(cuenta);
+    }
   }
 }
 
@@ -305,15 +317,16 @@ function cajaCompra(cuenta, cupon = "") {
   $("#campos-compra").disabled = Boolean(cuenta.intento) || pendiente;
   const botonPago = $("#solicitar-pago");
   botonPago.disabled = cuenta.enviandoPago || pendiente || !cuenta.sucursales.size || !producto;
-  botonPago.textContent = "Solicitar pago";
+  botonPago.textContent = "Pagar pedido";
   if (cuenta.enviandoPago) botonPago.textContent = "Enviando…";
   else if (cuenta.intento) botonPago.textContent = "Reintentar envío";
   else if (pendiente) botonPago.textContent = "Esperando el resultado";
-  const descuento = formulario.elements.cupon.value.trim().toUpperCase() === codigoBienvenida;
   const subtotal = producto?.precio_centavos;
-  $("#total-compra").textContent = producto
-    ? formatoUSD.format((subtotal - (descuento ? Math.floor(subtotal / 10) : 0)) / 100)
-    : "—";
+  const cuponValido = formulario.elements.cupon.value.trim().toUpperCase() === codigoBienvenida;
+  const descuento = producto && cuponValido ? Math.floor(subtotal / 10) : 0;
+  $("#subtotal-compra").textContent = producto ? formatoUSD.format(subtotal / 100) : "—";
+  $("#descuento-compra").textContent = producto ? formatoUSD.format(descuento / 100) : "—";
+  $("#total-compra").textContent = producto ? formatoUSD.format((subtotal - descuento) / 100) : "—";
 }
 
 function iniciarCompra(cupon = "") {
@@ -341,8 +354,8 @@ function pintarPago(pago) {
     return;
   }
   const textos = {
-    pendiente: "Estamos esperando el resultado del pago.",
-    rechazada: pago.motivo_codigo === "cupon_invalido" ? "El cupón ingresado no es válido." : "El medio de prueba fue rechazado.",
+    pendiente: "Tu pedido quedó guardado. Te avisaremos aquí cuando cambie el estado del pago.",
+    rechazada: pago.motivo_codigo === "cupon_invalido" ? "El cupón ingresado no es válido." : "El pago simulado fue rechazado. Puedes intentarlo de nuevo.",
   };
   panel.replaceChildren(titulo, nodo("p", textos[pago.estado]), referencia);
 }
@@ -376,7 +389,11 @@ function crearComprobante(pago) {
     enlace.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  comprobante.append(titulo, detalle, descargar);
+  const puntos = nodo("a", "Ver mis puntos", "boton boton-simple");
+  puntos.href = "#mis-puntos";
+  const acciones = nodo("div", "", "acciones-cliente");
+  acciones.append(descargar, puntos);
+  comprobante.append(titulo, detalle, acciones);
   return comprobante;
 }
 
@@ -498,7 +515,12 @@ async function cargarPuntos(cuenta, clienteId = cuenta.clienteId, selector = "#m
   estadoLista(selector, "Cargando puntos…");
   try {
     const datos = await pedir(`/clientes/${clienteId}/puntos`, { cuenta });
-    if (cuenta.consultaPuntos === consulta) mostrarPuntos(selector, datos);
+    if (cuenta.consultaPuntos !== consulta) return;
+    mostrarPuntos(selector, datos);
+    if (selector === "#movimientos") {
+      cuenta.saldoPuntos = datos.saldo;
+      ajustarCanjesAlSaldo(cuenta);
+    }
   } catch (error) {
     if (sesion === cuenta && cuenta.consultaPuntos === consulta) {
       estadoLista(selector, detalleError(error, "No pudimos cargar los puntos. Inténtalo de nuevo."), true);
@@ -517,16 +539,34 @@ async function cargarRecompensas(cuenta) {
     }
     $("#recompensas").replaceChildren(lista(disponibles.map((recompensa) => {
       const item = fila(recompensa.nombre, nodo("strong", `${recompensa.puntos_necesarios} pts`));
+      item.id = `recompensa-${recompensa.id}`;
+      item.tabIndex = -1;
+      item.dataset.costoPuntos = recompensa.puntos_necesarios;
       const boton = nodo("button", "Solicitar canje", "boton boton-oscuro");
       boton.type = "submit";
       boton.value = recompensa.id;
       boton.setAttribute("aria-label", `Solicitar canje de ${recompensa.nombre}`);
-      item.append(nodo("p", recompensa.descripcion, "ayuda"), boton);
+      item.append(nodo("p", recompensa.descripcion, "ayuda"), nodo("p", "", "disponibilidad-canje"), boton);
       return item;
     })));
+    ajustarCanjesAlSaldo(cuenta);
   } catch {
     if (sesion === cuenta) estadoLista("#recompensas", "No pudimos cargar las recompensas. Inténtalo de nuevo.", true);
   }
+}
+
+function ajustarCanjesAlSaldo(cuenta) {
+  for (const item of document.querySelectorAll("#recompensas [data-costo-puntos]")) {
+    const saldoDisponible = Number.isInteger(cuenta.saldoPuntos);
+    const faltantes = saldoDisponible ? Math.max(0, Number(item.dataset.costoPuntos) - cuenta.saldoPuntos) : 0;
+    const disponibilidad = item.querySelector(".disponibilidad-canje");
+    disponibilidad.textContent = !saldoDisponible ? "" : faltantes ? textoPuntosFaltantes(faltantes) : "Puedes canjearla";
+    item.querySelector("button").disabled = faltantes > 0;
+  }
+}
+
+function textoPuntosFaltantes(faltantes) {
+  return faltantes === 1 ? "Te falta 1 punto" : `Te faltan ${formatoEntero.format(faltantes)} puntos`;
 }
 
 async function solicitarCanje(evento) {
@@ -546,7 +586,8 @@ async function solicitarCanje(evento) {
     mensaje("#canje-mensaje", `Canje #${canje.id} solicitado.`);
     $("#form-consulta-canje").elements.id.value = canje.id;
     cuenta.canjeConsultado = canje.id;
-    mostrarCanje(canje);
+    mostrarCanje(canje, cuenta);
+    enfocar("#seguimiento-canje");
     cargarPuntos(cuenta);
   } catch (error) {
     if (sesion === cuenta) mensaje("#canje-mensaje", detalleError(error, "No pudimos solicitar el canje. Inténtalo de nuevo."), true);
@@ -555,9 +596,19 @@ async function solicitarCanje(evento) {
   }
 }
 
-function mostrarCanje(canje) {
+function mostrarCanje(canje, cuenta) {
   const filaCanje = fila(`Canje #${canje.id}`, nodo("strong", estadoCanje[canje.estado], `estado-${canje.estado}`));
-  filaCanje.append(nodo("p", `${canje.puntos_utilizados} puntos · ${textoFecha(canje.fecha)}`, "ayuda"));
+  const sucursal = cuenta.sucursales.get(canje.sucursal_id);
+  const instrucciones = {
+    solicitado: "Te avisaremos aquí cuando la sucursal revise tu solicitud.",
+    confirmado: "Tu canje está confirmado. Puedes retirarlo en la sucursal.",
+    cancelado: "Este canje fue cancelado.",
+  };
+  filaCanje.append(
+    nodo("p", `${canje.puntos_utilizados} puntos · ${textoFecha(canje.fecha)}`, "ayuda"),
+    nodo("p", sucursal ? `Sucursal: ${sucursal}` : `Sucursal n.º ${canje.sucursal_id}`, "ayuda"),
+    nodo("p", instrucciones[canje.estado] ?? "", "detalle-canje"),
+  );
   $("#canje-propio").replaceChildren(lista([filaCanje]));
 }
 
@@ -566,7 +617,7 @@ async function consultarCanje(cuenta, id) {
   estadoLista("#canje-propio", "Consultando canje…");
   try {
     const canje = await pedir(`/canjes/${id}`, { cuenta });
-    if (cuenta.canjeConsultado === id) mostrarCanje(canje);
+    if (cuenta.canjeConsultado === id) mostrarCanje(canje, cuenta);
   } catch (error) {
     if (sesion === cuenta && cuenta.canjeConsultado === id) {
       estadoLista("#canje-propio", detalleError(error, "No pudimos consultar el canje. Inténtalo de nuevo."), true);
@@ -697,6 +748,8 @@ $("#form-compra").addEventListener("submit", solicitarPago);
 $("#consultar-pago").addEventListener("click", () => consultarPago(sesion));
 $("#actualizar-puntos").addEventListener("click", () => cargarPuntos(sesion));
 $("#actualizar-recompensas").addEventListener("click", () => cargarRecompensas(sesion));
+$("#recargar-perfil").addEventListener("click", () => cargarPerfilCliente(sesion));
+$("#form-detalle-sucursal").addEventListener("submit", (evento) => consultarSucursalCliente(evento));
 for (const boton of reintentosSucursal) boton.addEventListener("click", () => cargarSucursales(sesion));
 $("#form-canje").addEventListener("submit", solicitarCanje);
 $("#form-consulta-canje").addEventListener("submit", (evento) => {

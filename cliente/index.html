@@ -22,6 +22,7 @@
       <a class="marca" href="./" aria-label="LealCafé, inicio">LealCafé<span>.</span></a>
       <nav class="barra-acciones" aria-label="Cuenta">
         <span id="rol-sesion" class="rol" hidden></span>
+        <a id="enlace-mi-cuenta" class="boton boton-simple" href="#informacion-hito3" hidden>Mi cuenta</a>
         <button type="button" id="muestra-login" class="boton boton-simple">Iniciar sesión</button>
         <button type="button" id="muestra-registro" class="boton boton-oscuro">Crear cuenta</button>
         <button type="button" id="cerrar-sesion" class="boton boton-simple" hidden>Cerrar sesión</button>
@@ -34,9 +35,9 @@
       <div class="portada-contenido">
         <p class="sobrelinea">Café y recompensas</p>
         <h1 id="titulo-portada">Un café, un pastel y puntos para volver</h1>
-        <p>Compra café con pago simulado, acumula puntos y canjéalos por recompensas de LealCafé.</p>
+        <p>Pide un café con pago simulado, gana puntos y canjéalos por recompensas.</p>
         <div class="portada-acciones">
-          <button class="boton boton-claro" type="button" id="empezar-compra">Ver menú y comprar</button>
+          <button class="boton boton-claro" type="button" id="empezar-compra">Iniciar sesión para pedir</button>
           <span class="precio-portada">Combo USD 5,00</span>
         </div>
       </div>
@@ -55,7 +56,7 @@
       <div class="cuenta-intro">
         <p class="sobrelinea">Tu cuenta LealCafé</p>
         <h2 id="titulo-cuenta" tabindex="-1">Iniciar sesión</h2>
-        <p id="detalle-cuenta">Consulta tus puntos, pide el combo o solicita un canje.</p>
+        <p id="detalle-cuenta">Pide, consulta tus puntos o solicita un canje.</p>
       </div>
       <div class="tarjeta cuenta-tarjeta">
         <p class="mensaje" id="cuenta-mensaje" role="status" aria-live="polite" hidden></p>
@@ -81,15 +82,19 @@
     <section id="panel-cliente" class="panel" aria-labelledby="titulo-cliente" hidden>
       <div class="encabezado-panel">
         <div>
-          <p class="sobrelinea">Mi cuenta</p>
           <h1 id="titulo-cliente" tabindex="-1">Compra y gana puntos</h1>
         </div>
         <div class="saldo">
           <strong id="saldo-puntos">—</strong><span> puntos disponibles</span>
         </div>
       </div>
+      <nav class="navegacion-cliente" aria-label="Accesos del cliente">
+        <a class="boton boton-oscuro" href="#compra">Pedir</a>
+        <a class="boton boton-borde" href="#mis-puntos">Mis puntos</a>
+        <a class="boton boton-borde" href="#canjear">Recompensas</a>
+      </nav>
       <div class="columnas">
-        <article class="tarjeta" id="compra" aria-labelledby="titulo-compra">
+        <article class="tarjeta" id="compra" aria-labelledby="titulo-compra" tabindex="-1">
           <h2 id="titulo-compra" tabindex="-1">Tu pedido</h2>
           <form id="form-compra" class="formulario">
             <fieldset id="campos-compra" class="formulario">
@@ -100,16 +105,23 @@
               </fieldset>
               <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
               <label>Cupón <input name="cupon" placeholder="BIENVENIDA10" autocomplete="off" maxlength="32" autocapitalize="characters"></label>
-              <label>Medio de prueba
-                <select name="tarjeta_prueba" aria-describedby="ayuda-prueba" required>
-                  <option value="4242424242424242">Tarjeta de prueba aprobada</option>
-                  <option value="4000000000000002">Tarjeta de prueba rechazada</option>
-                </select>
-              </label>
-              <p class="ayuda" id="ayuda-prueba">Pago simulado. Usa uno de los medios de prueba del selector.</p>
+              <dl class="resumen-pedido">
+                <dt>Subtotal</dt><dd id="subtotal-compra">—</dd>
+                <dt>Descuento</dt><dd id="descuento-compra">—</dd>
+                <dt class="resumen-total">Total estimado</dt><dd class="resumen-total" id="total-compra">—</dd>
+              </dl>
+              <fieldset class="productos-compra">
+                <legend>Pago de prueba</legend>
+                <label>Resultado de la simulación
+                  <select name="tarjeta_prueba" aria-describedby="ayuda-prueba" required>
+                    <option value="4242424242424242">Simular pago aprobado</option>
+                    <option value="4000000000000002">Simular pago rechazado</option>
+                  </select>
+                </label>
+                <p class="ayuda" id="ayuda-prueba">Este pago es simulado. No se cobra dinero real.</p>
+              </fieldset>
             </fieldset>
-            <p class="total"><span>Total estimado</span><strong id="total-compra">—</strong></p>
-            <button class="boton boton-oscuro" id="solicitar-pago" type="submit" disabled>Solicitar pago</button>
+            <button class="boton boton-oscuro" id="solicitar-pago" type="submit" disabled>Pagar pedido</button>
           </form>
           <p id="compra-mensaje" class="mensaje" role="status" hidden></p>
           <button type="button" id="recargar-catalogo" class="boton boton-borde" hidden>Reintentar carga del catálogo</button>
@@ -120,13 +132,14 @@
           <button type="button" id="consultar-pago" class="boton boton-borde" hidden>Actualizar estado del pago</button>
         </article>
 
-        <article class="tarjeta" aria-labelledby="titulo-puntos">
+        <article class="tarjeta" id="mis-puntos" aria-labelledby="titulo-puntos" tabindex="-1">
           <div class="encabezado-tarjeta"><h2 id="titulo-puntos">Mis puntos</h2><button id="actualizar-puntos" class="boton boton-borde" type="button">Actualizar</button></div>
           <div id="movimientos" class="contenido-lista" aria-live="polite"></div>
         </article>
 
-        <article class="tarjeta" aria-labelledby="titulo-recompensas">
+        <article class="tarjeta" id="canjear" aria-labelledby="titulo-recompensas" tabindex="-1">
           <h2 id="titulo-recompensas">Recompensas</h2>
+          <div id="recomendador-cliente"></div>
           <form id="form-canje" class="formulario">
             <label>Sucursal para el canje <select name="sucursal_id" data-sucursales required></select></label>
             <div id="recompensas" class="contenido-lista" aria-live="polite"></div>
@@ -136,13 +149,30 @@
           <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
         </article>
 
-        <article class="tarjeta" aria-labelledby="titulo-canje-propio">
-          <h2 id="titulo-canje-propio">Consultar mi canje</h2>
+        <article class="tarjeta" id="seguimiento-canje" aria-labelledby="titulo-canje-propio" tabindex="-1">
+          <h2 id="titulo-canje-propio">Estado de mi canje</h2>
           <form id="form-consulta-canje" class="formulario">
             <label>Número de canje <input name="id" type="number" step="1" min="1" required></label>
             <button class="boton boton-borde" type="submit">Consultar canje</button>
           </form>
-          <div id="canje-propio" class="contenido-lista" aria-live="polite"></div>
+          <div id="canje-propio" class="contenido-lista" aria-live="polite">
+            <p class="ayuda">Aquí verás el estado de tu canje. Si ya tienes un número, puedes consultarlo arriba.</p>
+          </div>
+        </article>
+
+        <article class="tarjeta" id="informacion-hito3" aria-labelledby="titulo-mi-cuenta" tabindex="-1">
+          <h2 id="titulo-mi-cuenta">Mi cuenta</h2>
+          <p class="ayuda">N.º de cliente <strong id="numero-cliente">—</strong></p>
+          <div id="datos-cliente" class="contenido-lista" role="status"></div>
+          <button type="button" id="recargar-perfil" class="boton boton-borde" hidden>Reintentar carga de mi cuenta</button>
+          <form id="form-detalle-sucursal" class="formulario">
+            <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
+            <button type="submit" class="boton boton-borde" disabled>Ver dirección</button>
+          </form>
+          <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
+          <div id="direccion-sucursal" class="contenido-lista" role="status">
+            <p class="ayuda">Elige una sucursal para ver su dirección.</p>
+          </div>
         </article>
       </div>
     </section>

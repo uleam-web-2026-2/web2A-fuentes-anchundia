@@ -65,7 +65,11 @@ function cerrarExtrasHito3() {
 function iniciarExtrasHito3(account) {
   cerrarExtrasHito3();
   hito3Visits.associate(account);
-	mostrarConsultasHito3(account);
+  if (account.rol === "cliente") {
+    mostrarRecomendadorCliente(account);
+    return;
+  }
+  mostrarConsultasHito3(account);
   const section = document.createElement("section");
   section.dataset.hito3Panel = "";
   section.className = "tarjeta";
@@ -85,7 +89,7 @@ function iniciarExtrasHito3(account) {
     input.name = name; input.type = type; input.required = true;
     label.append(input); form.append(label); return input;
   };
-  if (account.rol === "administrador") {
+  {
     section.id = "reportes-hito3";
     title.textContent = "Reportes";
     const from = field("Desde", "desde", "date");
@@ -114,30 +118,116 @@ function iniciarExtrasHito3(account) {
       finally { button.disabled = false; }
     });
     document.querySelector("#panel-admin").append(section);
-  } else {
-    section.id = "asistente-hito3";
-    title.textContent = "Elige tu recompensa";
-    const input = field("Cuéntanos qué te gustaría disfrutar", "texto", "text");
-    input.maxLength = 300;
-    button.textContent = "Recomendar recompensa";
-    output.textContent = "Cuéntanos qué recompensa te gustaría disfrutar.";
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault(); button.disabled = true; output.textContent = "Consultando recomendaciones…";
-      try {
-        const result = await pedir("/recompensas/recomendar", { metodo: "POST", cuenta: account, cuerpo: { texto: input.value } });
-        output.replaceChildren();
-        if (!result.opciones.length) output.textContent = "No hay recompensas disponibles en este momento.";
-        for (const r of result.opciones) {
-          const p = document.createElement("p");
-          p.textContent = `${r.id === result.recomendada_id ? "Recomendada: " : ""}${r.nombre} · ${r.puede_canjear ? "Puedes canjearla" : `Te faltan ${r.puntos_faltantes} puntos`}`;
-          output.append(p);
-        }
-      } catch (error) { if (sesion === account) output.textContent = detalleError(error, "El asistente no está disponible. Puedes consultar el catálogo."); }
-      finally { button.disabled = false; }
-    });
-    document.querySelector("#panel-cliente").append(section);
   }
   form.append(button); section.append(title, form, output);
+}
+
+function mostrarRecomendadorCliente(cuenta) {
+  const seccion = nodo("section", "", "recomendador-cliente");
+  seccion.id = "asistente-hito3";
+  seccion.dataset.hito3Panel = "";
+  const titulo = nodo("h3", "¿Qué te gustaría canjear con tus puntos?");
+  const formulario = nodo("form", "", "formulario");
+  const campo = nodo("label", "Escribe qué te apetece");
+  const entrada = nodo("input");
+  entrada.name = "preferencia";
+  entrada.type = "text";
+  entrada.required = true;
+  entrada.maxLength = 300;
+  entrada.placeholder = "Por ejemplo, algo dulce";
+  campo.append(entrada);
+  const ejemplos = nodo("div", "", "acciones-cliente ejemplos-recomendacion");
+  for (const frase of ["Quiero un café", "Algo dulce", "¿Qué me alcanza?"]) {
+    const ejemplo = nodo("button", frase, "boton boton-borde");
+    ejemplo.type = "button";
+    ejemplo.addEventListener("click", () => {
+      entrada.value = frase;
+      entrada.focus();
+    });
+    ejemplos.append(ejemplo);
+  }
+  const enviar = nodo("button", "Ver recomendación", "boton boton-oscuro");
+  enviar.type = "submit";
+  const resultado = nodo("div", "", "resultado-recomendacion");
+  resultado.setAttribute("role", "status");
+  formulario.append(campo, ejemplos, enviar);
+  formulario.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    if (enviar.disabled) return;
+    const texto = entrada.value.trim();
+    if (!texto) {
+      resultado.textContent = "Escribe qué te apetece o elige un ejemplo.";
+      entrada.focus();
+      return;
+    }
+    enviar.disabled = true;
+    resultado.textContent = "Buscando una recompensa para ti…";
+    try {
+      const respuesta = await pedir("/recompensas/recomendar", { metodo: "POST", cuenta, cuerpo: { texto } });
+      const opcion = respuesta.opciones.find(({ id }) => id === respuesta.recomendada_id);
+      if (!opcion) {
+        resultado.textContent = "No hay recompensas disponibles en este momento.";
+        return;
+      }
+      const tarjeta = nodo("div", "", "recompensa-recomendada");
+      const enlace = nodo("a", "Ver recompensa", "boton boton-borde");
+      enlace.href = $(`#recompensa-${opcion.id}`) ? `#recompensa-${opcion.id}` : "#form-canje";
+      tarjeta.append(
+        nodo("strong", opcion.nombre),
+        nodo("p", opcion.puede_canjear ? "Puedes canjearla" : textoPuntosFaltantes(opcion.puntos_faltantes)),
+        enlace,
+      );
+      resultado.replaceChildren(tarjeta);
+    } catch (error) {
+      if (sesion !== cuenta) return;
+      resultado.textContent = error.estatus === 429
+        ? "Alcanzaste el límite de recomendaciones. Puedes seguir usando el catálogo."
+        : detalleError(error, "No pudimos recomendarte una recompensa. Puedes consultar el catálogo.");
+    } finally {
+      enviar.disabled = false;
+    }
+  });
+  seccion.append(titulo, formulario, resultado);
+  $("#recomendador-cliente").append(seccion);
+}
+
+async function cargarPerfilCliente(cuenta) {
+  const reintentar = $("#recargar-perfil");
+  reintentar.hidden = true;
+  estadoLista("#datos-cliente", "Cargando tu cuenta…");
+  try {
+    const perfil = await pedir(`/clientes/${cuenta.clienteId}`, { cuenta });
+    if (perfil.nombre) {
+      $("#datos-cliente").replaceChildren(nodo("strong", perfil.nombre), nodo("p", perfil.correo, "ayuda"));
+    } else {
+      estadoLista("#datos-cliente", "Aún no hay datos para mostrar en tu cuenta.");
+    }
+  } catch {
+    if (sesion === cuenta) {
+      estadoLista("#datos-cliente", "No pudimos cargar tu cuenta. Inténtalo de nuevo.", true);
+      reintentar.hidden = false;
+    }
+  }
+}
+
+async function consultarSucursalCliente(evento) {
+  evento.preventDefault();
+  const cuenta = sesion;
+  const formulario = evento.currentTarget;
+  const sucursalId = formulario.elements.sucursal_id.value;
+  if (!cuenta || !sucursalId) return;
+  const boton = formulario.querySelector("button");
+  const selector = formulario.elements.sucursal_id;
+  boton.disabled = selector.disabled = true;
+  estadoLista("#direccion-sucursal", "Cargando la dirección…");
+  try {
+    const sucursal = await pedir(`/sucursales/${sucursalId}`, { cuenta });
+    estadoLista("#direccion-sucursal", sucursal.direccion ? `${sucursal.nombre}: ${sucursal.direccion}` : "Esta sucursal todavía no tiene una dirección registrada.");
+  } catch {
+    if (sesion === cuenta) estadoLista("#direccion-sucursal", "No pudimos consultar la sucursal. Inténtalo de nuevo.", true);
+  } finally {
+    if (sesion === cuenta) boton.disabled = selector.disabled = !cuenta.sucursales.size;
+  }
 }
 
 function mostrarConsultasHito3(account) {
@@ -147,7 +237,6 @@ function mostrarConsultasHito3(account) {
   const form = document.createElement("form"); form.className = "formulario";
   const label = document.createElement("label"); label.textContent = "Número de cliente";
   const customer = document.createElement("input"); customer.type = "number"; customer.min = "1"; customer.required = true;
-  if (account.rol === "cliente") { customer.value = account.clienteId; customer.readOnly = true; }
   label.append(customer); form.append(label);
   const branchLabel = document.createElement("label"); branchLabel.textContent = "Número de sucursal";
   const branch = document.createElement("input"); branch.type = "number"; branch.min = "1"; branch.required = true; branch.value = "1";
@@ -166,5 +255,5 @@ function mostrarConsultasHito3(account) {
     finally { button.disabled = false; }
   });
   section.append(title, form, output);
-  document.querySelector(account.rol === "administrador" ? "#panel-admin" : "#panel-cliente").append(section);
+  document.querySelector("#panel-admin").append(section);
 }
