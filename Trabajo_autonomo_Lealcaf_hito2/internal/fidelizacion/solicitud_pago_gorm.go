@@ -4,9 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"time"
-
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 // MensajeColaPago publica el evento sin compartir las tablas de negocio con Pagos.
@@ -26,37 +23,37 @@ func (r *RepositorioGORM) GuardarSolicitudPago(ctx context.Context, solicitud So
 		return SolicitudPago{}, err
 	}
 
-	// Una falla de la cola deshace la solicitud. Un reintento no crea otro mensaje.
-	err = r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		insercion := tx.Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: "cliente_id"}, {Name: "solicitud_id"}},
-			DoNothing: true,
-		}).Create(&solicitud)
-		if insercion.Error != nil {
-			return insercion.Error
-		}
-		if insercion.RowsAffected == 0 {
-			clienteID, solicitudID := solicitud.ClienteID, solicitud.SolicitudID
-			solicitud = SolicitudPago{}
-			return tx.Where("cliente_id = ? AND solicitud_id = ?", clienteID, solicitudID).Take(&solicitud).Error
-		}
-		mensaje := MensajeColaPago{ID: evento.EventoID, Tipo: evento.Tipo, Datos: string(datos), CreadoEn: evento.OcurridoEn}
-		return tx.Create(&mensaje).Error
-	})
-	if err != nil {
-		return SolicitudPago{}, err
-	}
-	return solicitud, nil
+	mensaje := MensajeColaPago{ID: evento.EventoID, Tipo: evento.Tipo, Datos: string(datos), CreadoEn: evento.OcurridoEn}
+	return r.guardarIntentoPago(ctx, solicitud, &mensaje)
 }
 
 func (r *RepositorioGORM) BuscarSolicitudPago(ctx context.Context, pagoID string) (SolicitudPago, error) {
 	var solicitud SolicitudPago
-	err := r.DB.WithContext(ctx).Where("pago_id = ?", pagoID).Take(&solicitud).Error
-	return solicitud, errorRegistro(err, "solicitud de pago")
+	db := r.DB.WithContext(ctx)
+	if err := db.Where("pago_id = ?", pagoID).Take(&solicitud).Error; err != nil {
+		return SolicitudPago{}, errorRegistro(err, "solicitud de pago")
+	}
+	// El intento anterior sigue consultable, con el estado actual del pedido.
+	if solicitud.Estado == EstadoPagoVencido {
+		var ultimo SolicitudPago
+		if err := db.Select("estado").Where("cliente_id = ? AND solicitud_id = ?", solicitud.ClienteID, solicitud.SolicitudID).
+			Order("intento DESC").Take(&ultimo).Error; err != nil {
+			return SolicitudPago{}, err
+		}
+		solicitud.estadoPedidoActual = ultimo.EstadoPedido()
+	}
+	return solicitud, nil
 }
 
 func (r *RepositorioGORM) ListarSolicitudesPago(ctx context.Context) ([]SolicitudPago, error) {
 	solicitudes := make([]SolicitudPago, 0)
-	err := r.DB.WithContext(ctx).Order("fecha DESC, pago_id DESC").Limit(50).Find(&solicitudes).Error
+	db := r.DB.WithContext(ctx)
+	posterior := db.Table("solicitudes_pago AS otro").Select("1").
+		Where("otro.cliente_id = solicitudes_pago.cliente_id AND otro.solicitud_id = solicitudes_pago.solicitud_id AND otro.intento > solicitudes_pago.intento")
+	err := db.Where("NOT EXISTS (?)", posterior).Order("fecha DESC, pago_id DESC").Limit(50).Find(&solicitudes).Error
+	instante := ahora()
+	for i := range solicitudes {
+		solicitudes[i].Estado = solicitudes[i].estadoEn(instante)
+	}
 	return solicitudes, err
 }

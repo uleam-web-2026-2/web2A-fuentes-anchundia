@@ -8,7 +8,7 @@ GRANT INSERT (usuario, password_hash, rol, cliente_id) ON cuenta TO lealcaf_api;
 GRANT SELECT, INSERT ON compras, movimiento_puntos, canjes TO lealcaf_api;
 GRANT UPDATE (estado) ON canjes TO lealcaf_api;
 GRANT SELECT, INSERT ON solicitudes_pago, eventos_pago TO lealcaf_api;
-GRANT UPDATE (estado, monto_pagado_centavos, compra_id, motivo_codigo) ON solicitudes_pago TO lealcaf_api;
+GRANT UPDATE (estado, monto_pagado_centavos, compra_id, motivo_codigo, comprobante) ON solicitudes_pago TO lealcaf_api;
 GRANT UPDATE (procesado_en) ON eventos_pago TO lealcaf_api;
 GRANT UPDATE (id) ON clientes TO lealcaf_api;
 GRANT USAGE ON SEQUENCE clientes_id_seq, cuenta_id_seq, compras_id_seq, movimiento_puntos_id_seq, canjes_id_seq TO lealcaf_api;

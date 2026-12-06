@@ -15,6 +15,8 @@ type Repositorio interface {
 	ExisteFactura(numero string) (bool, error)
 	CrearCompra(compra *Compra) error
 	GuardarSolicitudPago(ctx context.Context, solicitud SolicitudPago, evento EventoPagoSolicitado) (SolicitudPago, error)
+	GuardarPagoManual(ctx context.Context, solicitud SolicitudPago) (SolicitudPago, error)
+	EnTransaccionPago(ctx context.Context, operacion func(TransaccionResultadoPago) error) error
 	BuscarSolicitudPago(ctx context.Context, pagoID string) (SolicitudPago, error)
 	ListarSolicitudesPago(ctx context.Context) ([]SolicitudPago, error)
 	ConsumirResultadoPago(ctx context.Context, aplicar func(TransaccionResultadoPago, ResultadoPago) error) (bool, error)

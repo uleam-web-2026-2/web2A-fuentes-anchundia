@@ -50,8 +50,8 @@ func (resultado ResultadoPago) validar() error {
 
 // ProcesarResultadoPago aplica un resultado y emite el aviso solo tras el commit.
 func (s *Servicio) ProcesarResultadoPago(ctx context.Context) (bool, error) {
-	var destinatario uint
-	var aviso Aviso
+	var pagoConfirmado SolicitudPago
+	var tipoAviso string
 	procesado, err := s.Repo.ConsumirResultadoPago(ctx, func(tx TransaccionResultadoPago, resultado ResultadoPago) error {
 		if err := resultado.validar(); err != nil {
 			return err
@@ -60,8 +60,8 @@ func (s *Servicio) ProcesarResultadoPago(ctx context.Context) (bool, error) {
 		if err != nil {
 			return err
 		}
-		if solicitud.Estado != EstadoPagoPendiente {
-			// Una entrega repetida no acredita puntos ni repite el aviso.
+		if solicitud.Estado != EstadoPagoPendiente || solicitud.Metodo != MetodoTarjeta {
+			// Los resultados tardíos y repetidos dejan el pedido como está.
 			return nil
 		}
 		if resultado.Tipo == tipoPagoAprobado {
@@ -78,19 +78,14 @@ func (s *Servicio) ProcesarResultadoPago(ctx context.Context) (bool, error) {
 		if err := tx.GuardarResultadoPago(solicitud); err != nil {
 			return err
 		}
-		destinatario = solicitud.ClienteID
-		aviso = Aviso{Tipo: resultado.Tipo, PagoID: solicitud.PagoID, Estado: solicitud.Estado}
-		if solicitud.CompraID != nil {
-			aviso.ID = *solicitud.CompraID
-		}
+		pagoConfirmado = solicitud
+		tipoAviso = resultado.Tipo
 		return nil
 	})
 	if err != nil {
 		return false, err
 	}
-	if destinatario != 0 && s.avisos != nil {
-		s.avisos.Enviar(destinatario, aviso)
-	}
+	s.avisarResultadoPago(pagoConfirmado, tipoAviso)
 	return procesado, nil
 }
 

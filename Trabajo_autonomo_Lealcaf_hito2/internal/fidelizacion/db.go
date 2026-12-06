@@ -102,6 +102,12 @@ func migrarDentro(tx *gorm.DB) error {
 	if err := tx.AutoMigrate(&Cliente{}, &Compra{}, &Recompensa{}, &Canje{}, &MovimientoPuntos{}, &Cuenta{}, &SolicitudPago{}, &MensajeColaPago{}); err != nil {
 		return err
 	}
+	// El índice por intento ya protege los pedidos previos, que conservan el intento 1.
+	if tx.Migrator().HasIndex(&SolicitudPago{}, "ux_solicitud_pago_cliente_ref") {
+		if err := tx.Migrator().DropIndex(&SolicitudPago{}, "ux_solicitud_pago_cliente_ref"); err != nil {
+			return err
+		}
+	}
 	return sincronizarSecuencias(tx)
 }
 

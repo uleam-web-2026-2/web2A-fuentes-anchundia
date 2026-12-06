@@ -59,8 +59,10 @@ func buscarProductoCompra(id string) (ProductoCompra, bool) {
 // SolicitudPago representa una compra aún sin confirmar. No genera puntos.
 type SolicitudPago struct {
 	PagoID              string    `gorm:"primaryKey;size:64"`
-	ClienteID           uint      `gorm:"not null;uniqueIndex:ux_solicitud_pago_cliente_ref,priority:1"`
-	SolicitudID         string    `gorm:"not null;size:64;uniqueIndex:ux_solicitud_pago_cliente_ref,priority:2"`
+	ClienteID           uint      `gorm:"not null;uniqueIndex:ux_solicitud_pago_intento,priority:1"`
+	SolicitudID         string    `gorm:"not null;size:64;uniqueIndex:ux_solicitud_pago_intento,priority:2"`
+	Intento             int       `gorm:"not null;default:1;uniqueIndex:ux_solicitud_pago_intento,priority:3"`
+	Metodo              string    `gorm:"not null;size:16;default:tarjeta"`
 	SucursalID          uint      `gorm:"not null"`
 	Producto            string    `gorm:"not null;size:64"`
 	MontoCentavos       int       `gorm:"not null"`
@@ -71,6 +73,8 @@ type SolicitudPago struct {
 	MontoPagadoCentavos *int
 	CompraID            *uint
 	MotivoCodigo        string `gorm:"size:32"`
+	Comprobante         string `gorm:"size:64"`
+	estadoPedidoActual  string
 }
 
 func (SolicitudPago) TableName() string { return "solicitudes_pago" }
@@ -108,6 +112,24 @@ func medioPagoSimulado(tarjeta string) (string, bool) {
 }
 
 func (s *Servicio) SolicitarPagoCompra(ctx context.Context, clienteID uint, entrada EntradaSolicitudPago) (SolicitudPago, error) {
+	medio, ok := medioPagoSimulado(entrada.TarjetaPrueba)
+	if !ok {
+		return SolicitudPago{}, errorConMensaje(ErrDatosInvalidos, "usa una de las tarjetas de prueba del taller")
+	}
+	solicitud, err := s.prepararSolicitudPago(clienteID, entrada, MetodoTarjeta)
+	if err != nil {
+		return SolicitudPago{}, err
+	}
+	solicitud.MedioPrueba = medio
+	evento := EventoPagoSolicitado{
+		Version: 1, EventoID: rand.Text(), Tipo: tipoPagoSolicitado, PagoID: solicitud.PagoID,
+		MontoCentavos: solicitud.MontoCentavos, Moneda: monedaPago, Cupon: solicitud.Cupon,
+		MedioPrueba: solicitud.MedioPrueba, OcurridoEn: solicitud.Fecha,
+	}
+	return s.Repo.GuardarSolicitudPago(ctx, solicitud, evento)
+}
+
+func (s *Servicio) prepararSolicitudPago(clienteID uint, entrada EntradaSolicitudPago, metodo string) (SolicitudPago, error) {
 	if clienteID == 0 || entrada.SucursalID == 0 || !identificadorPago.MatchString(entrada.SolicitudID) {
 		return SolicitudPago{}, ErrDatosInvalidos
 	}
@@ -119,11 +141,6 @@ func (s *Servicio) SolicitarPagoCompra(ctx context.Context, clienteID uint, entr
 	if cupon != "" && !codigoCupon.MatchString(cupon) {
 		return SolicitudPago{}, errorConMensaje(ErrDatosInvalidos, "cupón inválido")
 	}
-	medio, ok := medioPagoSimulado(entrada.TarjetaPrueba)
-	if !ok {
-		return SolicitudPago{}, errorConMensaje(ErrDatosInvalidos, "usa una de las tarjetas de prueba del taller")
-	}
-
 	cliente, err := s.Repo.Cliente(clienteID, false)
 	if err != nil {
 		return SolicitudPago{}, err
@@ -135,25 +152,11 @@ func (s *Servicio) SolicitarPagoCompra(ctx context.Context, clienteID uint, entr
 		return SolicitudPago{}, err
 	}
 
-	solicitud := SolicitudPago{
+	return SolicitudPago{
 		PagoID: rand.Text(), ClienteID: clienteID, SolicitudID: entrada.SolicitudID,
 		SucursalID: entrada.SucursalID, Producto: producto.ID, MontoCentavos: producto.PrecioCentavos,
-		Cupon: cupon, MedioPrueba: medio, Estado: EstadoPagoPendiente, Fecha: ahora().UTC(),
-	}
-	evento := EventoPagoSolicitado{
-		Version: 1, EventoID: rand.Text(), Tipo: tipoPagoSolicitado, PagoID: solicitud.PagoID,
-		MontoCentavos: solicitud.MontoCentavos, Moneda: monedaPago, Cupon: solicitud.Cupon,
-		MedioPrueba: solicitud.MedioPrueba, OcurridoEn: solicitud.Fecha,
-	}
-	guardada, err := s.Repo.GuardarSolicitudPago(ctx, solicitud, evento)
-	if err != nil {
-		return SolicitudPago{}, err
-	}
-	if guardada.Producto != solicitud.Producto || guardada.SucursalID != solicitud.SucursalID ||
-		guardada.Cupon != solicitud.Cupon || guardada.MedioPrueba != solicitud.MedioPrueba {
-		return SolicitudPago{}, ErrSolicitudPagoEnConflicto
-	}
-	return guardada, nil
+		Cupon: cupon, Metodo: metodo, Estado: EstadoPagoPendiente, Fecha: ahora().UTC(),
+	}, nil
 }
 
 func (s *Servicio) ObtenerSolicitudPago(ctx context.Context, pagoID, rol string, clienteID uint) (SolicitudPago, error) {
@@ -170,6 +173,7 @@ func (s *Servicio) ObtenerSolicitudPago(ctx context.Context, pagoID, rol string,
 	if rol == RolCliente && solicitud.ClienteID != clienteID {
 		return SolicitudPago{}, ErrProhibido
 	}
+	solicitud.Estado = solicitud.estadoEn(ahora())
 	return solicitud, nil
 }
 
