@@ -62,7 +62,6 @@ En Render se verificó por HTTP el registro, la sesión y una compra simulada co
 | --- | --- | --- | --- | --- |
 | Botón Mi cuenta · ventana del cliente | GET /clientes/{id} | Cargando tu cuenta… | Aún no hay datos para mostrar en tu cuenta. | No pudimos cargar tu cuenta. Inténtalo de nuevo. |
 | /#compra · Ver dirección de la sucursal (cliente) | GET /sucursales/{id} | Cargando la dirección… | Esta sucursal todavía no tiene una dirección registrada. | No pudimos consultar la sucursal. Inténtalo de nuevo. |
-| /#titulo-puntos-admin · Consultar dirección de una sucursal (administrador) | GET /sucursales, GET /sucursales/{id} | Cargando dirección… | Sin dirección registrada. | No pudimos cargar la dirección. Inténtalo de nuevo. |
 | /#asistente-hito3 · sección Recompensas (cliente) | POST /recompensas/recomendar | Buscando una recompensa para ti… | No hay recompensas disponibles en este momento. | No pudimos recomendarte una recompensa. Puedes consultar el catálogo. |
 | /#asistente-hito3 · ¿Qué me alcanza? (cliente) | GET /clientes/{id}/puntos; GET /recompensas | Consultando tu saldo y las recompensas… | No hay recompensas disponibles en este momento. | No pudimos consultar tu saldo y las recompensas. Inténtalo de nuevo. |
 | /#reportes-hito3 (administrador) | POST /graphql, ambas consultas de la parte 6 | Cargando reportes… | No hay operaciones en este periodo. | No pudimos cargar los reportes. Inténtalo de nuevo. |

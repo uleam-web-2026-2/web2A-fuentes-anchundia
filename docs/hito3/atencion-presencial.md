@@ -2,7 +2,7 @@
 
 ## Uso desde administración
 
-1. En **Clientes**, busca por número de cliente o abre **Buscar por teléfono** para evitar duplicar una ficha. Si el teléfono es compartido, elige el nombre y número correctos. Para una ficha nueva, abre **Registrar cliente presencial** e ingresa el nombre y el teléfono.
+1. En **Clientes**, elige **Número de cliente** o **Teléfono** en el desplegable **Buscar por**, escribe el dato y pulsa **Buscar**. Si el teléfono es compartido, elige el nombre y número correctos. Para una ficha nueva, abre **Registrar cliente presencial** e ingresa el nombre y el teléfono.
 2. Entrega y conserva su **número de cliente**. El registro deja ese número listo en el formulario de **Mostrador** y consulta su perfil. Empieza con cero puntos y no crea una cuenta para iniciar sesión.
 3. En **Mostrador**, elige la sucursal e ingresa el total de la venta. Cada dólar completo acredita un punto, con la vigencia existente de seis meses. El mensaje confirma los puntos acreditados.
 4. En **Clientes**, consulta su número y abre **Canjear en mostrador**. Elige recompensa y sucursal. Revisa el costo y el saldo que quedaría, y confirma cuando se entregue la recompensa. El administrador puede hacerlo también para un cliente que sí tenga cuenta web.
@@ -62,7 +62,7 @@ node scripts/verificar-mostrador-web.cjs
 node scripts/verificar-mis-canjes-web.cjs
 ```
 
-Son 9 comprobaciones de mostrador y 12 del filtro. El ensayo de mostrador incluye el teléfono obligatorio y la selección entre fichas con un mismo número. Se puede indicar un navegador Chromium instalado con `LEALCAFE_CHROMIUM`. GitHub Actions ejecuta ambas suites con la API simulada.
+Son 9 comprobaciones de mostrador y 13 de Mis canjes. El ensayo de mostrador incluye el teléfono obligatorio y la selección entre fichas con un mismo número. Se puede indicar un navegador Chromium instalado con `LEALCAFE_CHROMIUM`. GitHub Actions ejecuta ambas suites con la API simulada.
 
 ## Para la defensa
 

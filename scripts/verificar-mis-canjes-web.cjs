@@ -22,7 +22,7 @@ const server = http.createServer((req, res) => {
 (async () => {
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.LEALCAFE_CHROMIUM });
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
@@ -70,6 +70,16 @@ const server = http.createServer((req, res) => {
     };
     await page.goto(origin);
     await login();
+    const search = page.locator('.buscar-canje');
+    const manual = page.locator('#form-consulta-canje');
+    assert.ok(await manual.isHidden());
+    assert.ok(await search.evaluate(element => Boolean(element.compareDocumentPosition(document.querySelector('#mis-canjes')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    await search.getByText('Buscar por número', { exact: true }).click();
+    await manual.getByLabel('Número de canje').fill('11');
+    await manual.getByRole('button', { name: 'Consultar canje' }).click();
+    await page.locator('#canje-propio').getByText('Canje #11', { exact: false }).waitFor();
+    await search.getByText('Buscar por número', { exact: true }).click();
+    note('Búsqueda por número plegada al inicio, antes del historial y con detalle accesible');
     assert.equal(await count(), 3);
     note('Todos muestra los tres estados');
     const initialReads = reads;

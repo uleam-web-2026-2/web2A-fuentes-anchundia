@@ -235,27 +235,23 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   for (const id of ["#compra-mensaje", "#canje-mensaje", "#admin-canje-mensaje", "#venta-mensaje"]) mensaje(id);
   cerrarCanjeMostrador();
   mensaje("#registro-presencial-mensaje");
-  $("#buscar-cliente-telefono").open = false;
-  $("#form-buscar-telefono button").disabled = false;
-  $("#resultados-busqueda-telefono").replaceChildren();
+  prepararBusquedaClienteAdmin();
   $("#campos-cliente-presencial").disabled = false;
   $("#registrar-cliente-presencial").disabled = false;
   $("#registrar-cliente-presencial").textContent = "Registrar cliente presencial";
-  $("#form-puntos-admin button").disabled = false;
-  $("#form-puntos-admin input").disabled = false;
-  for (const id of ["#movimientos", "#recompensas", "#mis-canjes", "#canje-propio", "#admin-pagos", "#admin-canjes", "#perfil-admin", "#sucursal-admin"]) $(id).replaceChildren();
+  $("#campos-busqueda-cliente").disabled = false;
+  for (const id of ["#movimientos", "#recompensas", "#mis-canjes", "#canje-propio", "#admin-pagos", "#admin-canjes", "#perfil-admin"]) $(id).replaceChildren();
   $("#opciones-producto").replaceChildren();
   $("#filtro-canjes").value = "solicitado";
   $("#filtro-mis-canjes").value = "";
   $("#filtro-mis-canjes").disabled = false;
+  $("#form-consulta-canje").closest("details").open = false;
   $("#filtro-pagos-admin").value = "";
   $("#actualizar-pagos-admin").disabled = false;
   $("#actualizar-canjes-admin").disabled = false;
   $("#form-venta button").disabled = false;
-  $("#form-puntos-admin button").disabled = false;
-  $("#form-sucursal-admin button").disabled = false;
   $("#panel-admin .admin-sucursal").open = false;
-  estadoLista("#puntos-admin", "Ingresa el número de cliente para ver su saldo.");
+  estadoLista("#puntos-admin", "Busca a un cliente para ver su saldo.");
   $("#saldo-puntos").textContent = "—";
   $("#numero-cliente").textContent = "—";
   $("#datos-cliente").replaceChildren();
@@ -960,16 +956,25 @@ async function cambiarCanje(cuenta, id, estado) {
   }
 }
 
-async function consultarClienteAdmin(evento) {
-  evento.preventDefault();
-  const cuenta = sesion;
-  if (cuenta?.rol !== "administrador") return;
-  const formulario = evento.currentTarget;
-  const boton = formulario.querySelector("button");
-  const id = Number(formulario.elements.cliente_id.value);
-  if (boton.disabled || cuenta.entregandoCanje) return;
-  boton.disabled = true;
-  formulario.elements.cliente_id.disabled = true;
+function prepararBusquedaClienteAdmin() {
+  const { criterio, valor } = $("#form-puntos-admin").elements;
+  const porTelefono = criterio.value === "telefono";
+  valor.value = "";
+  valor.setCustomValidity("");
+  valor.type = porTelefono ? "tel" : "text";
+  valor.inputMode = porTelefono ? "tel" : "numeric";
+  valor.placeholder = porTelefono ? "Ej. 0991234567" : "Ej. 42";
+  valor.pattern = porTelefono ? ".{1,25}" : "[0-9]+";
+  $("#etiqueta-busqueda-cliente").textContent = porTelefono ? "Teléfono del cliente" : "Número de cliente";
+  $("#ayuda-busqueda-cliente").hidden = !porTelefono;
+  $("#resultados-busqueda-telefono").replaceChildren();
+}
+
+async function consultarClienteAdmin(cuenta, id) {
+  const campos = $("#campos-busqueda-cliente");
+  if (sesion !== cuenta || campos.disabled || cuenta.entregandoCanje) return;
+  campos.disabled = true;
+  $("#resultados-busqueda-telefono").replaceChildren();
   $("#registrar-cliente-presencial").disabled = true;
   cuenta.perfilMostrador = null;
   cerrarCanjeMostrador();
@@ -978,6 +983,7 @@ async function consultarClienteAdmin(evento) {
   try {
     const perfil = await pedir(`/clientes/${id}`, { cuenta });
     if (sesion !== cuenta) return;
+    $("#form-venta").elements.cliente_id.value = id;
     $("#perfil-admin").replaceChildren(nodo("strong", perfil.nombre), nodo("p", `Cliente #${id} · ${perfil.correo || "Atención presencial"}${perfil.telefono ? " · " + perfil.telefono : ""}`, "ayuda"));
     const datos = await puntos;
     if (sesion === cuenta && ((perfil.activo && datos) || cuenta.canjesMostradorPendientes.has(id))) {
@@ -989,25 +995,25 @@ async function consultarClienteAdmin(evento) {
   } finally {
     await puntos;
     if (sesion === cuenta) {
-      boton.disabled = false;
-      formulario.elements.cliente_id.disabled = false;
+      campos.disabled = false;
       $("#registrar-cliente-presencial").disabled = Boolean(cuenta.registrandoPresencial || cuenta.entregandoCanje);
     }
   }
 }
 
-async function buscarClientePorTelefono(evento) {
-  evento.preventDefault();
-  const cuenta = sesion;
-  const formulario = evento.currentTarget;
-  const boton = formulario.querySelector("button");
+async function buscarClientePorTelefono(cuenta, telefono) {
+  const campos = $("#campos-busqueda-cliente");
   const destino = "#resultados-busqueda-telefono";
-  if (cuenta?.rol !== "administrador" || boton.disabled) return;
-  boton.disabled = true;
+  campos.disabled = true;
+  $("#registrar-cliente-presencial").disabled = true;
+  cuenta.perfilMostrador = null;
+  cerrarCanjeMostrador();
+  $("#perfil-admin").replaceChildren();
+  $("#puntos-admin").replaceChildren();
   estadoLista(destino, "Buscando clientes…");
   try {
     const { clientes } = await pedir("/clientes/presenciales/busqueda", {
-      metodo: "POST", cuenta, cuerpo: { telefono: formulario.elements.telefono.value.trim() },
+      metodo: "POST", cuenta, cuerpo: { telefono },
     });
     if (sesion !== cuenta) return;
     if (!clientes.length) {
@@ -1019,13 +1025,7 @@ async function buscarClientePorTelefono(evento) {
       const abrir = nodo("button", "Ver perfil y puntos", "boton boton-borde");
       abrir.type = "button";
       abrir.setAttribute("aria-label", `Ver perfil de ${nombre}, cliente ${id}`);
-      abrir.addEventListener("click", () => {
-        const consulta = $("#form-puntos-admin");
-        if (cuenta !== sesion || consulta.querySelector("button").disabled || cuenta.entregandoCanje) return;
-        consulta.elements.cliente_id.value = id;
-        $("#form-venta").elements.cliente_id.value = id;
-        consulta.requestSubmit();
-      });
+      abrir.addEventListener("click", () => consultarClienteAdmin(cuenta, id));
       item.append(abrir);
       return item;
     });
@@ -1033,7 +1033,10 @@ async function buscarClientePorTelefono(evento) {
   } catch (error) {
     if (sesion === cuenta) estadoLista(destino, detalleError(error, "No pudimos buscar el cliente. Inténtalo de nuevo."), true);
   } finally {
-    if (sesion === cuenta) boton.disabled = false;
+    if (sesion === cuenta) {
+      campos.disabled = false;
+      $("#registrar-cliente-presencial").disabled = false;
+    }
   }
 }
 
@@ -1123,8 +1126,7 @@ async function confirmarCanjeMostrador(evento) {
   }
   cuenta.canjesMostradorPendientes.set(perfil.id, intento);
   cuenta.entregandoCanje = true;
-  $("#form-puntos-admin button").disabled = true;
-  $("#form-puntos-admin input").disabled = true;
+  $("#campos-busqueda-cliente").disabled = true;
   $("#registrar-cliente-presencial").disabled = true;
   mostrarResumenMostrador(cuenta);
   mensaje("#mensaje-canje-mostrador");
@@ -1150,31 +1152,10 @@ async function confirmarCanjeMostrador(evento) {
       if (sesion === cuenta) {
         cuenta.entregandoCanje = false;
         $("#registrar-cliente-presencial").disabled = Boolean(cuenta.registrandoPresencial);
-        $("#form-puntos-admin button").disabled = false;
-        $("#form-puntos-admin input").disabled = false;
+        $("#campos-busqueda-cliente").disabled = false;
         mostrarResumenMostrador(cuenta);
       }
     }
-  }
-}
-
-async function consultarSucursalAdmin(evento) {
-  evento.preventDefault();
-  const cuenta = sesion;
-  const formulario = evento.currentTarget;
-  const boton = formulario.querySelector("button");
-  const id = Number(formulario.elements.sucursal_id.value);
-  if (cuenta?.rol !== "administrador" || boton.disabled || !id) return;
-  boton.disabled = true;
-  estadoLista("#sucursal-admin", "Cargando dirección…");
-  try {
-    const sucursal = await pedir(`/sucursales/${id}`, { cuenta });
-    $("#sucursal-admin").replaceChildren(nodo("strong", sucursal.nombre),
-      nodo("p", sucursal.direccion || "Sin dirección registrada.", "ayuda"));
-  } catch (error) {
-    if (sesion === cuenta) estadoLista("#sucursal-admin", detalleError(error, "No pudimos cargar la dirección. Inténtalo de nuevo."), true);
-  } finally {
-    if (sesion === cuenta) boton.disabled = false;
   }
 }
 
@@ -1287,9 +1268,22 @@ $("#filtro-pagos-admin").addEventListener("change", () => {
 });
 $("#filtro-canjes").addEventListener("change", () => cargarCanjesAdmin(sesion));
 $("#form-venta").addEventListener("submit", registrarVenta);
-$("#form-puntos-admin").addEventListener("submit", consultarClienteAdmin);
-$("#form-buscar-telefono").addEventListener("submit", buscarClientePorTelefono);
-$("#form-sucursal-admin").addEventListener("submit", consultarSucursalAdmin);
+$("#form-puntos-admin [name=criterio]").addEventListener("change", prepararBusquedaClienteAdmin);
+$("#form-puntos-admin [name=valor]").addEventListener("input", (evento) => evento.currentTarget.setCustomValidity(""));
+$("#form-puntos-admin").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  const cuenta = sesion;
+  if (cuenta?.rol !== "administrador" || $("#campos-busqueda-cliente").disabled || cuenta.entregandoCanje) return;
+  const { criterio, valor } = evento.currentTarget.elements;
+  if (criterio.value === "telefono") return buscarClientePorTelefono(cuenta, valor.value.trim());
+  const id = Number(valor.value);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    valor.setCustomValidity("Ingresa un número de cliente válido.");
+    valor.reportValidity();
+    return;
+  }
+  return consultarClienteAdmin(cuenta, id);
+});
 
 $("#canje-mostrador").addEventListener("toggle", ({ currentTarget }) => {
   if (currentTarget.open) cargarCatalogoMostrador(sesion);
@@ -1300,14 +1294,13 @@ $("#form-canje-mostrador").addEventListener("submit", confirmarCanjeMostrador);
 async function registrarClientePresencial(evento) {
   evento.preventDefault();
   const cuenta = sesion;
-  if (!cuenta || cuenta.rol !== "administrador" || cuenta.registrandoPresencial || cuenta.entregandoCanje || $("#form-puntos-admin button").disabled) return;
+  if (!cuenta || cuenta.rol !== "administrador" || cuenta.registrandoPresencial || cuenta.entregandoCanje || $("#campos-busqueda-cliente").disabled) return;
   const formulario = evento.currentTarget;
-  let creado = false;
+  let creado;
   cuenta.registroPresencialPendiente ||= { solicitud_id: crypto.randomUUID(),
     nombre: formulario.elements.nombre.value.trim(), telefono: formulario.elements.telefono.value.trim() };
   cuenta.registrandoPresencial = true;
-  $("#form-puntos-admin button").disabled = true;
-  $("#form-puntos-admin input").disabled = true;
+  $("#campos-busqueda-cliente").disabled = true;
   $("#campos-cliente-presencial").disabled = true;
   $("#registrar-cliente-presencial").disabled = true;
   mensaje("#registro-presencial-mensaje", "Registrando cliente…");
@@ -1315,12 +1308,12 @@ async function registrarClientePresencial(evento) {
     const datos = await pedir("/clientes/presenciales", { metodo: "POST", cuenta,
       cuerpo: cuenta.registroPresencialPendiente,
       signal: AbortSignal.any([cuenta.controlador.signal, AbortSignal.timeout(12_000)]) });
+    if (sesion !== cuenta) return;
     cuenta.registroPresencialPendiente = null;
     formulario.reset();
     $("#form-venta").elements.cliente_id.value = datos.cliente_id;
-    $("#form-puntos-admin").elements.cliente_id.value = datos.cliente_id;
     mensaje("#registro-presencial-mensaje", `Cliente registrado. Su número es ${datos.cliente_id}. Guárdalo para próximas visitas. Ya puedes registrar su venta en «Mostrador».`);
-    creado = true;
+    creado = datos.cliente_id;
   } catch (error) {
     if (sesion !== cuenta) return;
     if (error.estatus >= 400 && error.estatus < 500) cuenta.registroPresencialPendiente = null;
@@ -1328,12 +1321,17 @@ async function registrarClientePresencial(evento) {
   } finally {
     if (sesion === cuenta) {
       cuenta.registrandoPresencial = false;
-      $("#form-puntos-admin button").disabled = false;
-      $("#form-puntos-admin input").disabled = false;
+      $("#campos-busqueda-cliente").disabled = false;
       $("#campos-cliente-presencial").disabled = Boolean(cuenta.registroPresencialPendiente);
       $("#registrar-cliente-presencial").disabled = false;
       $("#registrar-cliente-presencial").textContent = cuenta.registroPresencialPendiente ? "Reintentar el mismo registro" : "Registrar cliente presencial";
-      if (creado) $("#form-puntos-admin").requestSubmit();
+      if (creado) {
+        const { criterio, valor } = $("#form-puntos-admin").elements;
+        criterio.value = "numero";
+        prepararBusquedaClienteAdmin();
+        valor.value = creado;
+        consultarClienteAdmin(cuenta, creado);
+      }
     }
   }
 }
