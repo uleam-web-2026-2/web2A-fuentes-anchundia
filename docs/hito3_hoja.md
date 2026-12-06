@@ -225,7 +225,7 @@ La [predicción](hito3/prediccion.md) se publicó sola en el commit `ca179ab`. E
 
 Coincidieron 10 de 12 archivos tocados y 10 de 11 archivos previstos. Se actualizó también `docs/openapi.yaml`, que queda fuera del conteo.
 
-Enlace al PR: pendiente de apertura.
+[Pull request #1 · Cambio del cliente](https://github.com/uleam-web-2026-2/web2A-fuentes-anchundia/pull/1)
 
 ### Demostración con Compose
 
