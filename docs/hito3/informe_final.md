@@ -31,7 +31,7 @@ En la revisión de cierre pasaron la suite de Go, la validación de OpenAPI, Git
 
 La API, Pagos, MCP y el cliente web están publicados. Las comprobaciones de la compra con cupón, WebSocket, GraphQL y acceso figuran en el [registro de despliegue](../despliegue.md#5-comprobaciones-desde-fuera).
 
-La [consulta en vivo](red_social/evidencias.md#consulta-en-vivo-de-los-paneles) registró **21 visitas al sitio, 7 con referente Facebook** en Cloudflare y **6 llegadas atribuidas, 1 registro y 0 compras con cupón** en Neon para el mismo intervalo. Meta mostró **4 clics en enlaces** en la publicación con el alcance de su propio panel. Se conservan por separado los archivos recibidos y los cortes anteriores.
+El [corte actualizado hasta el 6 de diciembre a las 17:40 de Ecuador](red_social/evidencias.md#corte-actualizado-del-6-de-diciembre-a-las-1740-de-ecuador) registró **21 visitas al sitio, 7 con referente Facebook** en Cloudflare y **6 llegadas atribuidas, 1 registro y 0 compras con cupón** en Neon para el mismo intervalo. Meta mostró **4 clics en enlaces** para la publicación con el filtro del 5 al 6 de diciembre de su panel. Se conservan los archivos recibidos y los cortes anteriores.
 
 Se aplicó en Neon la migración `002_mostrador` para habilitar el canje en mostrador y se verificaron los permisos `SELECT` e `INSERT` de la API. El diagnóstico y la verificación constan en la [guía de atención presencial](atencion-presencial.md).
 

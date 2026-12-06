@@ -84,3 +84,24 @@ Cloudflare y Neon se consultaron con el mismo intervalo: del **4 de diciembre a 
 | Meta Business Suite · Insights de contenido | «Clics en enlaces» de la publicación «Conoce LealCafé ☕» | 4. La fila también muestra 50 visualizaciones y 6 espectadores. |
 
 La consulta de Neon reutilizó el SQL anterior, con límites `2026-12-04 23:00:00+00` y `2026-12-06 21:36:00+00`. Se registraron únicamente conteos. Meta muestra la fecha de publicación como «sábado, 5 de diciembre 21:17», con zona horaria sin confirmar. Su tabla describe la publicación y usa fechas de filtro propias; los 4 clics se conservan con ese alcance. Para cerrar el embudo exacto queda verificar la zona horaria de Meta y repetir el corte hasta la hora oficial de cierre.
+
+## Corte actualizado del 6 de diciembre a las 17:40 de Ecuador
+
+Se consultaron los tres paneles. Cloudflare y Neon usaron el mismo intervalo, del **5 de diciembre a las 00:00** al **6 de diciembre a las 17:40**, hora de Ecuador (`2026-12-05 05:00 UTC` a `2026-12-06 22:40 UTC`). El inicio abarca todo el día de publicación y la hora de Meta sigue sin zona confirmada.
+
+| Fuente | Alcance | Resultado |
+| --- | --- | --- |
+| Meta Business Suite | Fila de «Conoce LealCafé», filtro del 5 al 6 de diciembre según el panel | **4 clics en enlaces**, 50 visualizaciones, 6 espectadores |
+| Cloudflare | `lealcafe-web.onrender.com`, bots excluidos | **21 visitas**, **7 con referente Facebook** y 14 directas |
+| Neon | `neondb`, eventos con `origen = 'facebook'` | **6 llegadas**, **1 registro** y **0 compras aprobadas con cupón** |
+
+Para reproducir el conteo agregado de Neon, se usa la consulta anterior con `inicio = '2026-12-05 05:00:00+00'` y `cierre = '2026-12-06 22:40:00+00'`. Las cifras coinciden con el corte anterior pese al cambio de intervalo. Clics, visitas y llegadas usan definiciones propias de cada fuente. Este es el corte disponible para la entrega antes de las 23:59.
+
+## Cómo guardar el corte de entrega
+
+El enunciado fija el cierre el **domingo 6 de diciembre de 2026 a las 23:59 de Ecuador**. Para incluir ese último minuto, el límite superior exclusivo de la consulta es `2026-12-07 00:00:00-05`, equivalente a `2026-12-07 05:00:00+00`. Apliquen el filtro hasta ese límite una vez transcurrido el periodo. Confirmen la zona de la fecha de publicación en Meta antes de convertir el límite inicial, usando un desplazamiento explícito. Si Meta carece de un filtro equivalente, adjunten el dato con el alcance exacto mostrado por el panel.
+
+1. **Meta Business Suite → Insights → Contenido.** En la fila «Conoce LealCafé ☕», capturen fecha, intervalo y la columna **Clics en enlaces**. Registren el total mostrado por esa columna.
+2. **Cloudflare Web Analytics → Visitas.** Filtren `lealcafe-web.onrender.com` y excluyan bots. Apliquen el intervalo y guarden una captura del total, del filtro y del desglose de referentes. Sumen los referentes de Facebook que aparezcan desglosados y conserven también el total del sitio.
+3. **Neon → SQL Editor.** En `lealcafe`, rama `production`, base `neondb`, reutilicen la consulta de solo lectura del corte anterior. Cambien `inicio` a la fecha de publicación confirmada y `cierre` a `2026-12-07 00:00:00-05`. Consignen llegadas, registros y compras aprobadas con cupón. Conserven el resultado agregado, sin datos de clientes.
+4. Comparen los tres resultados y expliquen cualquier diferencia entre clics, referentes y llegadas atribuidas. El intervalo, la hora de consulta y las capturas externas son parte de la evidencia. El corte parcial se conserva con sus valores originales.
