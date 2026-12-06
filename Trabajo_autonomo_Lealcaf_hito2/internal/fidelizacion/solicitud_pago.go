@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -22,6 +23,38 @@ var (
 	identificadorPago           = regexp.MustCompile("^[A-Za-z0-9_-]{1,64}$")
 	codigoCupon                 = regexp.MustCompile("^[A-Z0-9-]{1,32}$")
 )
+
+type ProductoCompra struct {
+	ID             string `json:"id"`
+	Nombre         string `json:"nombre"`
+	PrecioCentavos int    `json:"precio_centavos"`
+}
+
+var catalogoCompra = []ProductoCompra{
+	{ID: comboInicial, Nombre: "Café con pastel", PrecioCentavos: precioComboCentavos},
+	{ID: "cafe_solo", Nombre: "Café solo", PrecioCentavos: 200},
+	{ID: "pastel_solo", Nombre: "Porción de pastel", PrecioCentavos: 350},
+}
+
+func CatalogoCompra() []ProductoCompra {
+	return slices.Clone(catalogoCompra)
+}
+
+func NombreProductoCompra(id string) string {
+	if producto, existe := buscarProductoCompra(id); existe {
+		return producto.Nombre
+	}
+	return id
+}
+
+func buscarProductoCompra(id string) (ProductoCompra, bool) {
+	for _, producto := range catalogoCompra {
+		if producto.ID == id {
+			return producto, true
+		}
+	}
+	return ProductoCompra{}, false
+}
 
 // SolicitudPago representa una compra aún sin confirmar. No genera puntos.
 type SolicitudPago struct {
@@ -78,7 +111,8 @@ func (s *Servicio) SolicitarPagoCompra(ctx context.Context, clienteID uint, entr
 	if clienteID == 0 || entrada.SucursalID == 0 || !identificadorPago.MatchString(entrada.SolicitudID) {
 		return SolicitudPago{}, ErrDatosInvalidos
 	}
-	if entrada.Producto != comboInicial {
+	producto, existe := buscarProductoCompra(entrada.Producto)
+	if !existe {
 		return SolicitudPago{}, errorConMensaje(ErrDatosInvalidos, "producto no disponible")
 	}
 	cupon := strings.ToUpper(strings.TrimSpace(entrada.Cupon))
@@ -103,7 +137,7 @@ func (s *Servicio) SolicitarPagoCompra(ctx context.Context, clienteID uint, entr
 
 	solicitud := SolicitudPago{
 		PagoID: rand.Text(), ClienteID: clienteID, SolicitudID: entrada.SolicitudID,
-		SucursalID: entrada.SucursalID, Producto: comboInicial, MontoCentavos: precioComboCentavos,
+		SucursalID: entrada.SucursalID, Producto: producto.ID, MontoCentavos: producto.PrecioCentavos,
 		Cupon: cupon, MedioPrueba: medio, Estado: EstadoPagoPendiente, Fecha: ahora().UTC(),
 	}
 	evento := EventoPagoSolicitado{

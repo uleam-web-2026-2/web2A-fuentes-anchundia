@@ -88,6 +88,33 @@ func TestSolicitudPagoReintentoNoDuplicaCola(t *testing.T) {
 	}
 }
 
+func TestSolicitudPagoUsaElPrecioDelProductoElegido(t *testing.T) {
+	e := nuevoEntorno(t)
+	cliente := e.cliente(t, "0900000011", "cliente@example.invalid")
+	token := e.token(RolCliente, cliente.ID)
+	for _, caso := range []struct {
+		producto string
+		centavos float64
+	}{
+		{"cafe_solo", 200},
+		{"pastel_solo", 350},
+	} {
+		cuerpo := strings.Replace(cuerpoSolicitudPago, comboInicial, caso.producto, 1)
+		cuerpo = strings.Replace(cuerpo, "checkout-1", "checkout-"+caso.producto, 1)
+		codigo, salida := e.solicitar(http.MethodPost, rutaSolicitudesPago, token, cuerpo)
+		exigirCodigo(t, codigo, http.StatusAccepted, salida)
+		if salida["producto"] != caso.producto || salida["monto_centavos"] != caso.centavos {
+			t.Fatalf("la solicitud debe conservar el producto y su precio del servidor: %v", salida)
+		}
+		distinto := strings.Replace(cuerpo, caso.producto+`","cupon`, comboInicial+`","cupon`, 1)
+		codigo, salida = e.solicitar(http.MethodPost, rutaSolicitudesPago, token, distinto)
+		exigirCodigo(t, codigo, http.StatusConflict, salida)
+	}
+	cuerpo := strings.Replace(cuerpoSolicitudPago, comboInicial, "fuera_del_menu", 1)
+	codigo, salida := e.solicitar(http.MethodPost, rutaSolicitudesPago, token, cuerpo)
+	exigirCodigo(t, codigo, http.StatusBadRequest, salida)
+}
+
 func TestSolicitudPagoFallaColaReviertePedido(t *testing.T) {
 	e := nuevoEntorno(t)
 	cliente := e.cliente(t, "0900000011", "cliente@example.invalid")

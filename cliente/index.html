@@ -36,8 +36,8 @@
         <h1 id="titulo-portada">Un café, un pastel y puntos para volver</h1>
         <p>Compra café con pago simulado, acumula puntos y canjéalos por recompensas de LealCafé.</p>
         <div class="portada-acciones">
-          <button class="boton boton-claro" type="button" id="empezar-compra">Pedir mi combo</button>
-          <span class="precio-portada">USD 5,00</span>
+          <button class="boton boton-claro" type="button" id="empezar-compra">Ver menú y comprar</button>
+          <span class="precio-portada">Combo USD 5,00</span>
         </div>
       </div>
       <img class="portada-imagen" src="assets/lealcafe.jpg" alt="Café con leche y una porción de pastel junto a la taza" width="1200" height="800" fetchpriority="high">
@@ -46,7 +46,7 @@
     <section class="promocion" id="promocion" aria-label="Cupón de bienvenida">
       <div>
         <p class="sobrelinea">Cupón de bienvenida</p>
-        <p><strong>10 % de descuento</strong> en el combo de café con pastel.</p>
+        <p><strong>10 % de descuento</strong> en tu compra simulada.</p>
       </div>
       <button class="boton boton-cupon" type="button" data-cupon="BIENVENIDA10">Usar BIENVENIDA10</button>
     </section>
@@ -90,16 +90,14 @@
       </div>
       <div class="columnas">
         <article class="tarjeta" id="compra" aria-labelledby="titulo-compra">
-          <div class="producto-compra">
-            <div>
-              <p class="sobrelinea">Tu pedido</p>
-              <h2 id="titulo-compra" tabindex="-1">Café con pastel</h2>
-              <p class="precio">USD 5,00</p>
-            </div>
-            <img src="assets/lealcafe.jpg" alt="Taza de café con leche junto a una porción de pastel" width="1200" height="800" loading="lazy">
-          </div>
+          <h2 id="titulo-compra" tabindex="-1">Tu pedido</h2>
           <form id="form-compra" class="formulario">
             <fieldset id="campos-compra" class="formulario">
+              <fieldset class="productos-compra">
+                <legend>Elige un producto</legend>
+                <p id="catalogo-mensaje" class="ayuda" role="status">Cargando productos…</p>
+                <div id="opciones-producto"></div>
+              </fieldset>
               <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
               <label>Cupón <input name="cupon" placeholder="BIENVENIDA10" autocomplete="off" maxlength="32" autocapitalize="characters"></label>
               <label>Medio de prueba
@@ -110,10 +108,11 @@
               </label>
               <p class="ayuda" id="ayuda-prueba">Pago simulado. Usa uno de los medios de prueba del selector.</p>
             </fieldset>
-            <p class="total"><span>Total estimado</span><strong id="total-compra">USD 5,00</strong></p>
-            <button class="boton boton-oscuro" id="solicitar-pago" type="submit">Solicitar pago</button>
+            <p class="total"><span>Total estimado</span><strong id="total-compra">—</strong></p>
+            <button class="boton boton-oscuro" id="solicitar-pago" type="submit" disabled>Solicitar pago</button>
           </form>
           <p id="compra-mensaje" class="mensaje" role="status" hidden></p>
+          <button type="button" id="recargar-catalogo" class="boton boton-borde" hidden>Reintentar carga del catálogo</button>
           <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
           <div id="pago-actual" class="pago-estado" role="status" aria-live="polite">
             <p class="ayuda">Aún no tienes un pago en esta sesión.</p>

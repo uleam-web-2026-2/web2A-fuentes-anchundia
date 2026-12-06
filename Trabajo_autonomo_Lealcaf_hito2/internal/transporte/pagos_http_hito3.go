@@ -22,6 +22,7 @@ type solicitudPagoRespuesta struct {
 	PagoID              string `json:"pago_id"`
 	Estado              string `json:"estado"`
 	Producto            string `json:"producto"`
+	ProductoNombre      string `json:"producto_nombre"`
 	SucursalID          uint   `json:"sucursal_id"`
 	MontoCentavos       int    `json:"monto_centavos"`
 	Moneda              string `json:"moneda"`
@@ -39,10 +40,15 @@ type solicitudPagoAdministracion struct {
 func nuevaSolicitudPagoRespuesta(solicitud fidelizacion.SolicitudPago) solicitudPagoRespuesta {
 	return solicitudPagoRespuesta{
 		PagoID: solicitud.PagoID, Estado: solicitud.Estado, Producto: solicitud.Producto,
-		SucursalID: solicitud.SucursalID, MontoCentavos: solicitud.MontoCentavos, Moneda: "USD",
+		ProductoNombre: fidelizacion.NombreProductoCompra(solicitud.Producto),
+		SucursalID:     solicitud.SucursalID, MontoCentavos: solicitud.MontoCentavos, Moneda: "USD",
 		MontoPagadoCentavos: solicitud.MontoPagadoCentavos, CompraID: solicitud.CompraID,
 		MotivoCodigo: solicitud.MotivoCodigo,
 	}
+}
+
+func (a *API) ListarProductosCompra(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"productos": fidelizacion.CatalogoCompra()})
 }
 
 func (a *API) SolicitarPagoCompra(c *gin.Context) {

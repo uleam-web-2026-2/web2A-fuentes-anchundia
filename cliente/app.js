@@ -153,6 +153,7 @@ function abrirSesion(datos) {
     clienteId: datos.cliente_id,
     controlador: new AbortController(),
     sucursales: new Map(),
+    productos: new Map(),
     venceEn: Date.now() + datos.expira_en * 1000,
   };
   sesion = cuenta;
@@ -166,6 +167,7 @@ function abrirSesion(datos) {
     return;
   }
   cajaCompra(cuenta, cuponPorAplicar);
+  cargarProductosCompra(cuenta);
   cargarPuntos(cuenta);
   cargarRecompensas(cuenta);
   if (cuponPorAplicar) enfocar("#titulo-compra");
@@ -185,6 +187,7 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   for (const formulario of formulariosPanel) formulario.reset();
   for (const id of ["#compra-mensaje", "#canje-mensaje", "#admin-canje-mensaje", "#venta-mensaje"]) mensaje(id);
   for (const id of ["#movimientos", "#recompensas", "#canje-propio", "#admin-pagos", "#admin-canjes", "#puntos-admin"]) $(id).replaceChildren();
+  $("#opciones-producto").replaceChildren();
   $("#filtro-canjes").value = "";
   $("#saldo-puntos").textContent = "—";
   pintarPago(null);
@@ -253,19 +256,64 @@ async function cargarSucursales(cuenta) {
   }
 }
 
+async function cargarProductosCompra(cuenta) {
+  const estado = $("#catalogo-mensaje");
+  const reintentar = $("#recargar-catalogo");
+  estado.hidden = false;
+  estado.textContent = "Cargando productos…";
+  reintentar.hidden = true;
+  try {
+    const { productos } = await pedir("/productos", { cuenta });
+    cuenta.productos = new Map(productos.map((producto) => [producto.id, producto]));
+    $("#opciones-producto").replaceChildren(...productos.map((producto, indice) => crearOpcionCompra(producto, indice === 0)));
+    estado.hidden = productos.length > 0;
+    if (!productos.length) estado.textContent = "Aún no hay productos disponibles.";
+  } catch {
+    if (sesion !== cuenta) return;
+    estado.textContent = "No pudimos cargar el catálogo.";
+    reintentar.hidden = false;
+  } finally {
+    if (sesion === cuenta) cajaCompra(cuenta);
+  }
+}
+
+function crearOpcionCompra(producto, seleccionado) {
+  const opcion = nodo("label", "", "opcion-producto");
+  const radio = nodo("input");
+  radio.type = "radio";
+  radio.name = "producto";
+  radio.value = producto.id;
+  radio.checked = seleccionado;
+  const foto = nodo("span", "", "foto-producto");
+  foto.dataset.producto = producto.id;
+  const imagen = nodo("img");
+  imagen.src = "assets/lealcafe.jpg";
+  imagen.alt = "";
+  imagen.width = 1200;
+  imagen.height = 800;
+  imagen.loading = "lazy";
+  foto.append(imagen);
+  opcion.append(radio, foto, nodo("span", producto.nombre), nodo("strong", formatoUSD.format(producto.precio_centavos / 100)));
+  return opcion;
+}
+
 function cajaCompra(cuenta, cupon = "") {
   const formulario = $("#form-compra");
+  const producto = cuenta.productos.get(formulario.elements.producto?.value);
   const pendiente = cuenta.pago?.estado === "pendiente";
   if (cupon && !cuenta.intento && !pendiente) formulario.elements.cupon.value = cupon;
   $("#campos-compra").disabled = Boolean(cuenta.intento) || pendiente;
   const botonPago = $("#solicitar-pago");
-  botonPago.disabled = cuenta.enviandoPago || pendiente || !cuenta.sucursales.size;
+  botonPago.disabled = cuenta.enviandoPago || pendiente || !cuenta.sucursales.size || !producto;
   botonPago.textContent = "Solicitar pago";
   if (cuenta.enviandoPago) botonPago.textContent = "Enviando…";
   else if (cuenta.intento) botonPago.textContent = "Reintentar envío";
   else if (pendiente) botonPago.textContent = "Esperando el resultado";
   const descuento = formulario.elements.cupon.value.trim().toUpperCase() === codigoBienvenida;
-  $("#total-compra").textContent = formatoUSD.format(descuento ? 4.5 : 5);
+  const subtotal = producto?.precio_centavos;
+  $("#total-compra").textContent = producto
+    ? formatoUSD.format((subtotal - (descuento ? Math.floor(subtotal / 10) : 0)) / 100)
+    : "—";
 }
 
 function iniciarCompra(cupon = "") {
@@ -275,7 +323,7 @@ function iniciarCompra(cupon = "") {
     enfocar("#titulo-compra");
     return;
   }
-  mostrarCuenta(false, cupon ? "Cupón listo. Inicia sesión para aplicarlo al combo." : "Inicia sesión para pedir tu combo.");
+  mostrarCuenta(false, cupon ? "Cupón listo. Inicia sesión para aplicarlo a tu pedido." : "Inicia sesión para elegir tu pedido.");
 }
 
 function pintarPago(pago) {
@@ -302,7 +350,7 @@ function pintarPago(pago) {
 function crearComprobante(pago) {
   const campos = [
     ["Compra", `#${pago.compra_id}`],
-    ["Producto", $("#titulo-compra").textContent],
+    ["Producto", pago.producto_nombre ?? sesion.productos.get(pago.producto)?.nombre ?? pago.producto],
     ["Subtotal", formatoUSD.format(pago.monto_centavos / 100)],
     ["Descuento", formatoUSD.format((pago.monto_centavos - pago.monto_pagado_centavos) / 100)],
     ["Total pagado", formatoUSD.format(pago.monto_pagado_centavos / 100)],
@@ -348,10 +396,12 @@ async function solicitarPago(evento) {
   if (!cuenta || cuenta.enviandoPago || cuenta.pago?.estado === "pendiente" || !cuenta.sucursales.size) return;
   const formulario = evento.currentTarget;
   if (!cuenta.intento) {
+    const producto = formulario.elements.producto?.value;
+    if (!cuenta.productos.has(producto)) return;
     cuenta.intento = {
       solicitud_id: crypto.randomUUID(),
       sucursal_id: Number(formulario.elements.sucursal_id.value),
-      producto: "combo_cafe_pastel",
+      producto,
       cupon: formulario.elements.cupon.value.trim(),
       tarjeta_prueba: formulario.elements.tarjeta_prueba.value,
     };
@@ -533,7 +583,8 @@ async function cargarPagosAdmin(cuenta) {
       return;
     }
     $("#admin-pagos").replaceChildren(lista(solicitudes.map((pago) => {
-      const item = fila("Café con pastel", nodo("strong", estadoPago[pago.estado], `estado-${pago.estado}`));
+      const producto = pago.producto_nombre ?? (pago.producto === "combo_cafe_pastel" ? "Café con pastel" : pago.producto);
+      const item = fila(producto, nodo("strong", estadoPago[pago.estado], `estado-${pago.estado}`));
       item.dataset.pagoId = pago.pago_id;
       const monto = pago.estado === "pagada" ? pago.monto_pagado_centavos : pago.monto_centavos;
       const montoLegible = formatoUSD.format(monto / 100);
@@ -640,6 +691,8 @@ $("#form-login").addEventListener("submit", ingresar);
 $("#form-registro").addEventListener("submit", registrar);
 $("#cerrar-sesion").addEventListener("click", () => cerrarSesion());
 $("#form-compra").elements.cupon.addEventListener("input", () => cajaCompra(sesion));
+$("#opciones-producto").addEventListener("change", () => cajaCompra(sesion));
+$("#recargar-catalogo").addEventListener("click", () => cargarProductosCompra(sesion));
 $("#form-compra").addEventListener("submit", solicitarPago);
 $("#consultar-pago").addEventListener("click", () => consultarPago(sesion));
 $("#actualizar-puntos").addEventListener("click", () => cargarPuntos(sesion));

@@ -33,6 +33,7 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 
 | Pantalla o sección (rol) | API | Carga | Sin datos | Error general |
 | --- | --- | --- | --- | --- |
+| /#compra (cliente) | GET /productos | Cargando productos… | Aún no hay productos disponibles. | No pudimos cargar el catálogo. |
 | `/#cuenta` · iniciar sesión (público) | `POST /login` | Iniciando sesión… | Formulario en blanco | No pudimos iniciar sesión. Inténtalo de nuevo. |
 | `/#cuenta` · crear cuenta (público) | `POST /registro` | Creando la cuenta… | Formulario en blanco | No pudimos crear la cuenta. Inténtalo de nuevo. |
 | `/#compra` · sucursal (ambos roles) | `GET /sucursales` | Cargando sucursales… | No hay sucursales activas. | No se pudieron cargar las sucursales. |
@@ -75,7 +76,8 @@ Rutas disponibles en este corte local. El servidor aplica los permisos en cada p
 | `GET /clientes/{id}/puntos` | Cliente dueño y administrador | Mis puntos y consulta por número de cliente. |
 | `GET /sucursales` | Cliente y administrador | Sucursal de compra, canje o venta de mostrador. |
 | `GET /recompensas` | Cliente y administrador | Recompensas del cliente. |
-| `POST /compras/solicitudes` | Cliente | Pedir el combo con pago simulado. |
+| `GET /productos` | Cliente | Consultar el menú y los precios antes de elegir. |
+| `POST /compras/solicitudes` | Cliente | Pedir un producto del menú con pago simulado. |
 | `GET /compras/solicitudes/{id}` | Cliente dueño y administrador | Estado de un pago. |
 | `GET /compras/solicitudes` | Administrador | Pagos de prueba recientes. |
 | `POST /compras` | Administrador | Registrar venta de mostrador. |

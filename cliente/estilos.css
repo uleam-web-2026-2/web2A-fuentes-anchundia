@@ -152,7 +152,7 @@ a { color: var(--oliva); text-underline-offset: .23em; }
 .cuenta-intro > p:last-child { max-width: 32ch; color: var(--suave); }
 
 .tarjeta { min-width: 0; padding: clamp(1rem, 2.5vw, 1.6rem); border: 1px solid var(--linea); border-radius: var(--radio); background: var(--blanco); }
-.tarjeta > h2, .encabezado-tarjeta h2, .producto-compra h2 { margin: 0 0 1rem; font: 650 clamp(1.25rem, 2.3vw, 1.7rem)/1.16 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
+.tarjeta > h2, .encabezado-tarjeta h2 { margin: 0 0 1rem; font: 650 clamp(1.25rem, 2.3vw, 1.7rem)/1.16 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
 .tarjeta > .sobrelinea { margin-bottom: .35rem; }
 
 .formulario { display: grid; gap: .8rem; min-width: 0; }
@@ -176,11 +176,27 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 .saldo strong { font-size: 1.25rem; }
 
 .columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
-.precio { color: var(--oliva); font-size: 1.2rem; margin: -.45rem 0 1rem; font-weight: 700; }
-.producto-compra { display: grid; grid-template-columns: minmax(0, 1fr) clamp(5rem, 20vw, 9rem); align-items: center; gap: .75rem; margin-bottom: 1rem; }
-.producto-compra h2 { margin: .3rem 0; }
-.producto-compra .precio { margin: 0; }
-.producto-compra img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: .65rem; }
+.productos-compra { margin: 0; padding: 0; min-width: 0; border: 0; }
+.productos-compra legend { padding: 0; margin-bottom: .4rem; font-size: .93rem; font-weight: 650; }
+#opciones-producto { display: grid; gap: .5rem; }
+.formulario .opcion-producto {
+  display: grid;
+  grid-template-columns: auto 3.4rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
+  padding: .4rem .5rem;
+  border: 1px solid var(--linea);
+  border-radius: .65rem;
+  cursor: pointer;
+}
+.opcion-producto:has(:checked) { background: var(--verde-claro); border-color: var(--oliva); }
+.opcion-producto:has(:disabled) { cursor: default; }
+.opcion-producto input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--oliva); }
+.opcion-producto strong { white-space: nowrap; }
+.foto-producto { height: 2.6rem; border-radius: .4rem; overflow: hidden; }
+.foto-producto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.foto-producto[data-producto="cafe_solo"] img { transform: scale(2); transform-origin: 20% 56%; }
+.foto-producto[data-producto="pastel_solo"] img { transform: scale(2); transform-origin: 84% 60%; }
 .total { display: flex; justify-content: space-between; border-top: 1px solid var(--linea); margin: .1rem 0; padding-top: .65rem; gap: .65rem; }
 
 .pago-estado, .contenido-lista { margin-block: 1rem; overflow-wrap: anywhere; }

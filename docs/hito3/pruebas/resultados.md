@@ -6,7 +6,7 @@ Las cinco personas eran ajenas al curso. Hicieron la prueba el 6 de diciembre de
 
 | Persona | Fecha | Perfil | Consentimiento | No es del curso | Tarea 1 | Tarea 2 | Tarea 3 | Dónde se trabó | SUS |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P1 | 2026-12-06 | Cliente de prueba | Sin dato | Sí | Cuenta creada | Compra confirmada. No revisó sus puntos. | No eligió recompensa | Sin comentario reportado | 52,5 |
+| P1 | 2026-12-06 | Cliente de prueba | Sin dato | Sí | Cuenta creada | Compra confirmada. No revisó sus puntos. | No eligió recompensa | Comentó que la web solo tenía un producto a la venta. | 52,5 |
 | P2 | 2026-12-06 | Cliente de prueba | Sin dato | Sí | Cuenta creada | Compra confirmada. No revisó sus puntos. | No eligió recompensa | Preguntó de qué trataba la web. | 62,5 |
 | P3 | 2026-12-06 | Cliente de prueba | Sin dato | Sí | Cuenta creada | Compra confirmada. No revisó sus puntos. | No eligió recompensa | Si pero tienes que hacer una mejor página donde me de factura donde se simule la compra pues............ | 77,5 |
 | P4 | 2026-12-06 | Cliente de prueba | Sin dato | Sí | Cuenta creada | Compra confirmada. Revisó sus puntos. | Eligió una recompensa y solicitó el canje | Sería bueno añadir imágenes a los productos para que sea algo mas interactivo | 50 |

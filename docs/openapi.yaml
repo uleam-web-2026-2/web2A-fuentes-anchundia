@@ -376,6 +376,45 @@
         }
       }
     },
+    "/productos": {
+      "get": {
+        "tags": [
+          "Compras"
+        ],
+        "operationId": "listarProductosCompra",
+        "summary": "Consultar el menú para compra simulada",
+        "description": "Solo cliente autenticado. Devuelve los productos comprables y sus precios brutos en centavos de USD.",
+        "responses": {
+          "200": {
+            "description": "Menú disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "productos"
+                  ],
+                  "properties": {
+                    "productos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProductoCompra"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          }
+        }
+      }
+    },
     "/compras/solicitudes": {
       "get": {
         "tags": [
@@ -445,7 +484,7 @@
         ],
         "operationId": "solicitarPagoCompra",
         "summary": "Solicitar un pago simulado",
-        "description": "Solo cliente autenticado. Guarda la compra pendiente y el mensaje en una transacción. El mismo solicitud_id con los mismos datos recupera el pago existente si el cliente y la sucursal siguen activos. El importe bruto lo calcula el servidor; aún no se acredita saldo.",
+        "description": "Solo cliente autenticado. Guarda la compra pendiente y el mensaje en una transacción. El mismo solicitud_id con los mismos datos recupera el pago existente si el cliente y la sucursal siguen activos. El servidor obtiene el importe bruto del menú de productos; aún no se acredita saldo.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1435,6 +1474,40 @@
           }
         }
       },
+      "ProductoCompraID": {
+        "type": "string",
+        "enum": [
+          "combo_cafe_pastel",
+          "cafe_solo",
+          "pastel_solo"
+        ]
+      },
+      "ProductoCompra": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "precio_centavos"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ProductoCompraID"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "precio_centavos": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Precio bruto en centavos de USD."
+          }
+        },
+        "example": {
+          "id": "cafe_solo",
+          "nombre": "Café solo",
+          "precio_centavos": 200
+        }
+      },
       "SolicitudPagoPeticion": {
         "type": "object",
         "required": [
@@ -1454,10 +1527,7 @@
             "minimum": 1
           },
           "producto": {
-            "type": "string",
-            "enum": [
-              "combo_cafe_pastel"
-            ]
+            "$ref": "#/components/schemas/ProductoCompraID"
           },
           "cupon": {
             "type": "string",
@@ -1494,10 +1564,11 @@
             ]
           },
           "producto": {
+            "$ref": "#/components/schemas/ProductoCompraID"
+          },
+          "producto_nombre": {
             "type": "string",
-            "enum": [
-              "combo_cafe_pastel"
-            ]
+            "description": "Nombre del producto para mostrar en el comprobante y el listado de pagos."
           },
           "sucursal_id": {
             "type": "integer",

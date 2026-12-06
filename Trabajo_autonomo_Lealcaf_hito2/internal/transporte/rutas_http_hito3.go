@@ -17,6 +17,7 @@ func RegistrarREST(r *gin.Engine, servicio *fidelizacion.Servicio, auth *fideliz
 	g.GET("/clientes/:id/puntos", a.ConsultarPuntos)
 	g.GET("/recompensas", a.ListarRecompensas)
 	g.GET("/sucursales", a.ListarSucursales)
+	g.GET("/productos", SoloRol(fidelizacion.RolCliente), a.ListarProductosCompra)
 	g.POST("/compras", SoloRol(fidelizacion.RolAdministrador), a.RegistrarCompra)
 	g.POST("/compras/solicitudes", SoloRol(fidelizacion.RolCliente), a.SolicitarPagoCompra)
 	g.GET("/compras/solicitudes", SoloRol(fidelizacion.RolAdministrador), a.ListarSolicitudesPago)

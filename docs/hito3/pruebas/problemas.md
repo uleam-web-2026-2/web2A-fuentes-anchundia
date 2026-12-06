@@ -21,3 +21,9 @@ El equipo vinculó los tres puntos con P3 (comprobante), P4 (imágenes) y P5 (de
 > Si pero tienes que hacer una mejor página donde me de factura donde se simule la compra pues............
 
 > Sería bueno añadir imágenes a los productos para que sea algo mas interactivo y que el tiempo de respuesta de los procesos de pagos sea mas rápido porque demora un poco en verificarse
+
+## Observación adicional de P1
+
+P1 comentó que la web solo tenía un producto a la venta. El menú local ahora ofrece café solo por USD 2,00, una porción de pastel por USD 3,50 y el combo de café con pastel por USD 5,00. La API proporciona el precio y lo vuelve a calcular al recibir la solicitud de compra.
+
+En el ensayo local con PostgreSQL y Pagos, el cupón dejó los importes en USD 1,80, USD 3,15 y USD 4,50 respectivamente. El comprobante y el panel del administrador mostraron el nombre de cada producto comprado. [Vista con un solo producto](evidencias/despues-compra.png) · [Menú con las tres opciones](evidencias/menu-movil.png).
