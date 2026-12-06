@@ -137,7 +137,8 @@ function mostrarRecomendadorCliente(cuenta) {
   entrada.placeholder = "Por ejemplo, algo dulce";
   campo.append(entrada);
   const ejemplos = nodo("div", "", "acciones-cliente ejemplos-recomendacion");
-  for (const frase of ["Quiero un café", "Algo dulce", "¿Qué me alcanza?"]) {
+  const consultaSaldo = "¿Qué me alcanza?";
+  for (const frase of ["Quiero un café", "Algo dulce", consultaSaldo]) {
     const ejemplo = nodo("button", frase, "boton boton-borde");
     ejemplo.type = "button";
     ejemplo.addEventListener("click", () => {
@@ -160,26 +161,31 @@ function mostrarRecomendadorCliente(cuenta) {
       entrada.focus();
       return;
     }
+    const porSaldo = /^¿?qu[eé]\s+me\s+alcanza\??$/i.test(texto);
     enviar.disabled = true;
-    resultado.textContent = "Buscando una recompensa para ti…";
+    resultado.textContent = porSaldo ? "Consultando tu saldo y las recompensas…" : "Buscando una recompensa para ti…";
     try {
+      if (porSaldo) {
+        await mostrarRecompensasPorSaldo(cuenta, resultado);
+        return;
+      }
       const respuesta = await pedir("/recompensas/recomendar", { metodo: "POST", cuenta, cuerpo: { texto } });
       const opcion = respuesta.opciones.find(({ id }) => id === respuesta.recomendada_id);
       if (!opcion) {
         resultado.textContent = "No hay recompensas disponibles en este momento.";
         return;
       }
-      const tarjeta = nodo("div", "", "recompensa-recomendada");
-      const enlace = nodo("a", "Ver recompensa", "boton boton-borde");
-      enlace.href = $(`#recompensa-${opcion.id}`) ? `#recompensa-${opcion.id}` : "#form-canje";
-      tarjeta.append(
-        nodo("strong", opcion.nombre),
-        nodo("p", opcion.puede_canjear ? "Puedes canjearla" : textoPuntosFaltantes(opcion.puntos_faltantes)),
-        enlace,
-      );
-      resultado.replaceChildren(tarjeta);
+      resultado.replaceChildren(tarjetaRecomendacion(opcion, opcion.puntos_faltantes));
     } catch (error) {
       if (sesion !== cuenta) return;
+      if (porSaldo) {
+        resultado.textContent = "No pudimos consultar tu saldo y las recompensas. Inténtalo de nuevo.";
+        return;
+      }
+      if (error.estatus === 422) {
+        resultado.textContent = "No encontramos una sugerencia para lo que escribiste. Puedes cambiar tu preferencia o consultar el catálogo.";
+        return;
+      }
       resultado.textContent = error.estatus === 429
         ? "Alcanzaste el límite de recomendaciones. Puedes seguir usando el catálogo."
         : detalleError(error, "No pudimos recomendarte una recompensa. Puedes consultar el catálogo.");
@@ -189,6 +195,46 @@ function mostrarRecomendadorCliente(cuenta) {
   });
   seccion.append(titulo, formulario, resultado);
   $("#recomendador-cliente").append(seccion);
+}
+
+function tarjetaRecomendacion(recompensa, faltantes) {
+  const tarjeta = nodo("div", "", "recompensa-recomendada");
+  const enlace = nodo("a", "Ver recompensa", "boton boton-borde");
+  const id = `#recompensa-${recompensa.id}`;
+  enlace.href = $(id) ? id : "#form-canje";
+  tarjeta.append(
+    nodo("strong", recompensa.nombre),
+    nodo("p", faltantes > 0 ? textoPuntosFaltantes(faltantes) : "Puedes canjearla"),
+    enlace,
+  );
+  return tarjeta;
+}
+
+async function mostrarRecompensasPorSaldo(cuenta, resultado) {
+  const [{ saldo }, { recompensas }] = await Promise.all([
+    pedir(`/clientes/${cuenta.clienteId}/puntos`, { cuenta }),
+    pedir("/recompensas", { cuenta }),
+  ]);
+  if (sesion !== cuenta) return;
+  const disponibles = recompensas.filter(({ activa }) => activa);
+  disponibles.sort((a, b) => a.puntos_necesarios - b.puntos_necesarios);
+  if (!disponibles.length) {
+    resultado.textContent = "No hay recompensas disponibles en este momento.";
+    return;
+  }
+  const alcanzan = disponibles.filter(({ puntos_necesarios }) => puntos_necesarios <= saldo);
+  if (alcanzan.length) {
+    resultado.replaceChildren(
+      nodo("p", "Puedes canjear estas recompensas con tus puntos."),
+      ...alcanzan.map((recompensa) => tarjetaRecomendacion(recompensa, 0)),
+    );
+    return;
+  }
+  const masCercana = disponibles[0];
+  resultado.replaceChildren(
+    nodo("p", "Aún no te alcanzan los puntos. Esta es la recompensa más cercana."),
+    tarjetaRecomendacion(masCercana, masCercana.puntos_necesarios - saldo),
+  );
 }
 
 async function cargarPerfilCliente(cuenta) {
@@ -210,23 +256,27 @@ async function cargarPerfilCliente(cuenta) {
   }
 }
 
-async function consultarSucursalCliente(evento) {
-  evento.preventDefault();
-  const cuenta = sesion;
-  const formulario = evento.currentTarget;
-  const sucursalId = formulario.elements.sucursal_id.value;
-  if (!cuenta || !sucursalId) return;
-  const boton = formulario.querySelector("button");
-  const selector = formulario.elements.sucursal_id;
-  boton.disabled = selector.disabled = true;
+async function consultarSucursalCliente(cuenta) {
+  if (!cuenta || sesion !== cuenta) return;
+  const consulta = Symbol();
+  cuenta.consultaDireccion = consulta;
+  const sucursalId = $("#form-compra").elements.sucursal_id.value;
+  const reintentar = $("#recargar-direccion");
+  reintentar.hidden = true;
+  if (!sucursalId) {
+    estadoLista("#direccion-sucursal", "Elige una sucursal para ver su dirección.");
+    return;
+  }
   estadoLista("#direccion-sucursal", "Cargando la dirección…");
   try {
     const sucursal = await pedir(`/sucursales/${sucursalId}`, { cuenta });
+    if (cuenta.consultaDireccion !== consulta) return;
     estadoLista("#direccion-sucursal", sucursal.direccion ? `${sucursal.nombre}: ${sucursal.direccion}` : "Esta sucursal todavía no tiene una dirección registrada.");
   } catch {
-    if (sesion === cuenta) estadoLista("#direccion-sucursal", "No pudimos consultar la sucursal. Inténtalo de nuevo.", true);
-  } finally {
-    if (sesion === cuenta) boton.disabled = selector.disabled = !cuenta.sucursales.size;
+    if (sesion === cuenta && cuenta.consultaDireccion === consulta) {
+      estadoLista("#direccion-sucursal", "No pudimos consultar la sucursal. Inténtalo de nuevo.", true);
+      reintentar.hidden = false;
+    }
   }
 }
 

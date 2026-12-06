@@ -4,6 +4,8 @@ const $ = (selector) => document.querySelector(selector);
 const formulariosPanel = document.querySelectorAll(".panel form");
 const selectoresSucursal = document.querySelectorAll("select[data-sucursales]");
 const reintentosSucursal = document.querySelectorAll("[data-recargar-sucursales]");
+const seccionesCliente = document.querySelectorAll("[data-contenido-cliente]");
+const enlacesCliente = document.querySelectorAll(".navegacion-cliente [data-vista-cliente]");
 const direccionConfigurada = $('meta[name="lealcafe-api"]').content.trim();
 const origenAPI = new URL(direccionConfigurada || (
   location.port === "5173" && location.hostname === "localhost"
@@ -141,9 +143,22 @@ function mostrarSesion(rol = "") {
   $("#cerrar-sesion").hidden = invitado;
   $("#rol-sesion").hidden = rol !== "administrador";
   $("#rol-sesion").textContent = rol === "administrador" ? "Administrador" : "";
-  $("#enlace-mi-cuenta").hidden = rol !== "cliente";
+  $("#abrir-mi-cuenta").hidden = rol !== "cliente";
   $("#panel-cliente").hidden = rol !== "cliente";
   $("#panel-admin").hidden = rol !== "administrador";
+}
+
+function mostrarVistaCliente(hash = location.hash) {
+  const destino = document.getElementById(hash.slice(1));
+  const seccion = destino?.closest("[data-contenido-cliente]") ?? $("#compra");
+  const vista = seccion.dataset.contenidoCliente;
+  const estabaOculta = seccion.hidden;
+  for (const elemento of seccionesCliente) elemento.hidden = elemento.dataset.contenidoCliente !== vista;
+  for (const enlace of enlacesCliente) {
+    if (enlace.dataset.vistaCliente === vista) enlace.setAttribute("aria-current", "location");
+    else enlace.removeAttribute("aria-current");
+  }
+  return estabaOculta ? destino : null;
 }
 
 function abrirSesion(datos) {
@@ -167,13 +182,16 @@ function abrirSesion(datos) {
     enfocar("#titulo-admin");
     return;
   }
+  const destino = mostrarVistaCliente(cuponPorAplicar ? "#compra" : location.hash);
   cajaCompra(cuenta, cuponPorAplicar);
   $("#numero-cliente").textContent = formatoEntero.format(cuenta.clienteId);
-  cargarPerfilCliente(cuenta);
   cargarProductosCompra(cuenta);
   cargarPuntos(cuenta);
   cargarRecompensas(cuenta);
-  if (cuponPorAplicar) enfocar("#titulo-compra");
+  if (cuponPorAplicar) {
+    if (location.hash) location.hash = "#compra";
+    enfocar("#titulo-compra");
+  } else if (destino) destino.scrollIntoView();
   else enfocar("#titulo-cliente");
 }
 
@@ -181,6 +199,7 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   const cuenta = sesion;
   if (!cuenta) return;
   sesion = null;
+  $("#ventana-mi-cuenta").close();
   cerrarExtrasHito3();
   cuenta.controlador.abort();
   clearTimeout(cuenta.reconsultaPago);
@@ -196,8 +215,9 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   $("#numero-cliente").textContent = "—";
   $("#datos-cliente").replaceChildren();
   $("#recargar-perfil").hidden = true;
-  $("#form-detalle-sucursal button").disabled = true;
-  estadoLista("#direccion-sucursal", "Elige una sucursal para ver su dirección.");
+  $("#detalle-sucursales").open = false;
+  $("#direccion-sucursal").replaceChildren();
+  $("#recargar-direccion").hidden = true;
   estadoLista("#canje-propio", "Aquí verás el estado de tu canje. Si ya tienes un número, puedes consultarlo arriba.");
   pintarPago(null);
   mostrarSesion();
@@ -262,8 +282,8 @@ async function cargarSucursales(cuenta) {
     }
   } finally {
     if (sesion === cuenta && cuenta.rol === "cliente") {
-      $("#form-detalle-sucursal button").disabled = $("#form-detalle-sucursal select").disabled;
       cajaCompra(cuenta);
+      if ($("#detalle-sucursales").open) consultarSucursalCliente(cuenta);
     }
   }
 }
@@ -333,6 +353,8 @@ function iniciarCompra(cupon = "") {
   if (cupon) cuponPorAplicar = cupon;
   if (sesion?.rol === "cliente") {
     cajaCompra(sesion, cupon);
+    mostrarVistaCliente("#compra");
+    location.hash = "#compra";
     enfocar("#titulo-compra");
     return;
   }
@@ -391,6 +413,7 @@ function crearComprobante(pago) {
   });
   const puntos = nodo("a", "Ver mis puntos", "boton boton-simple");
   puntos.href = "#mis-puntos";
+  puntos.dataset.vistaCliente = "puntos";
   const acciones = nodo("div", "", "acciones-cliente");
   acciones.append(descargar, puntos);
   comprobante.append(titulo, detalle, acciones);
@@ -741,6 +764,17 @@ $("[data-cupon]").addEventListener("click", ({ currentTarget }) => iniciarCompra
 $("#form-login").addEventListener("submit", ingresar);
 $("#form-registro").addEventListener("submit", registrar);
 $("#cerrar-sesion").addEventListener("click", () => cerrarSesion());
+document.addEventListener("click", (evento) => {
+  const enlace = evento.target.closest("a[data-vista-cliente]");
+  if (enlace && sesion?.rol === "cliente" && !evento.ctrlKey && !evento.metaKey && !evento.shiftKey && !evento.altKey) {
+    mostrarVistaCliente(enlace.hash);
+  }
+});
+window.addEventListener("hashchange", () => {
+  if (sesion?.rol !== "cliente") return;
+  const destino = document.getElementById(location.hash.slice(1));
+  if (!location.hash || destino?.closest("[data-contenido-cliente]")) mostrarVistaCliente()?.scrollIntoView();
+});
 $("#form-compra").elements.cupon.addEventListener("input", () => cajaCompra(sesion));
 $("#opciones-producto").addEventListener("change", () => cajaCompra(sesion));
 $("#recargar-catalogo").addEventListener("click", () => cargarProductosCompra(sesion));
@@ -748,8 +782,19 @@ $("#form-compra").addEventListener("submit", solicitarPago);
 $("#consultar-pago").addEventListener("click", () => consultarPago(sesion));
 $("#actualizar-puntos").addEventListener("click", () => cargarPuntos(sesion));
 $("#actualizar-recompensas").addEventListener("click", () => cargarRecompensas(sesion));
+$("#abrir-mi-cuenta").addEventListener("click", () => {
+  if (sesion?.rol !== "cliente") return;
+  $("#ventana-mi-cuenta").showModal();
+  cargarPerfilCliente(sesion);
+});
 $("#recargar-perfil").addEventListener("click", () => cargarPerfilCliente(sesion));
-$("#form-detalle-sucursal").addEventListener("submit", (evento) => consultarSucursalCliente(evento));
+$("#detalle-sucursales").addEventListener("toggle", ({ currentTarget }) => {
+  if (currentTarget.open && sesion?.rol === "cliente") consultarSucursalCliente(sesion);
+});
+$("#form-compra").elements.sucursal_id.addEventListener("change", () => {
+  if ($("#detalle-sucursales").open) consultarSucursalCliente(sesion);
+});
+$("#recargar-direccion").addEventListener("click", () => consultarSucursalCliente(sesion));
 for (const boton of reintentosSucursal) boton.addEventListener("click", () => cargarSucursales(sesion));
 $("#form-canje").addEventListener("submit", solicitarCanje);
 $("#form-consulta-canje").addEventListener("submit", (evento) => {

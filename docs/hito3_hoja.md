@@ -56,17 +56,18 @@ En Render se verificó por HTTP el registro, la sesión y una compra simulada co
 
 | Pantalla o sección (rol) | API | Carga | Sin datos | Error general |
 | --- | --- | --- | --- | --- |
-| /#informacion-hito3 · Mi cuenta (cliente) | GET /clientes/{id} | Cargando tu cuenta… | Aún no hay datos para mostrar en tu cuenta. | No pudimos cargar tu cuenta. Inténtalo de nuevo. |
-| /#informacion-hito3 · dirección de la sucursal (cliente) | GET /sucursales/{id} | Cargando la dirección… | Esta sucursal todavía no tiene una dirección registrada. | No pudimos consultar la sucursal. Inténtalo de nuevo. |
+| Botón Mi cuenta · ventana del cliente | GET /clientes/{id} | Cargando tu cuenta… | Aún no hay datos para mostrar en tu cuenta. | No pudimos cargar tu cuenta. Inténtalo de nuevo. |
+| /#compra · Ver dirección de la sucursal (cliente) | GET /sucursales/{id} | Cargando la dirección… | Esta sucursal todavía no tiene una dirección registrada. | No pudimos consultar la sucursal. Inténtalo de nuevo. |
 | /#informacion-hito3 (administrador) | GET /clientes/{id}; GET /sucursales/{id} | Cargando información… | Indica los números para consultar la información. | No pudimos consultar la información. Inténtalo de nuevo. |
 | /#asistente-hito3 · sección Recompensas (cliente) | POST /recompensas/recomendar | Buscando una recompensa para ti… | No hay recompensas disponibles en este momento. | No pudimos recomendarte una recompensa. Puedes consultar el catálogo. |
+| /#asistente-hito3 · ¿Qué me alcanza? (cliente) | GET /clientes/{id}/puntos; GET /recompensas | Consultando tu saldo y las recompensas… | No hay recompensas disponibles en este momento. | No pudimos consultar tu saldo y las recompensas. Inténtalo de nuevo. |
 | /#reportes-hito3 (administrador) | POST /graphql, ambas consultas de la parte 6 | Cargando reportes… | No hay operaciones en este periodo. | No pudimos cargar los reportes. Inténtalo de nuevo. |
 | Portada y registro (público/cliente) | POST /embudo/visitas; POST /embudo/asociar al ingresar | El flujo de registro conserva sus estados originales | Sin referencia reconocida no se registra llegada de campaña | Un fallo de medición no impide registrarse ni comprar |
 | MCP Inspector o Claude (actor autenticado) | POST /mcp | Estado del cliente MCP | Catálogo o consulta vacía según negocio | Rechazo 401/403/422 según sesión, permiso o transición |
 
 Los componentes nuevos reutilizan las clases CSS existentes. La sesión continúa en memoria y se retiran sus paneles al salir. El contrato canónico nuevo es docs/openapi.yaml y su HTML docs/api.html; el contrato recibido en el módulo se conserva como corte histórico.
 
-El cliente tiene accesos a **Pedir**, **Mis puntos** y **Recompensas**. El pedido anticipa subtotal, descuento y total estimado. El comprobante ofrece un acceso al saldo. El catálogo indica cuántos puntos faltan y el estado del canje se actualiza cuando llega el aviso de la API. La sección **Mi cuenta** muestra el número de cliente.
+El cliente cambia entre las vistas **Pedir**, **Mis puntos** y **Recompensas**. El pedido anticipa subtotal, descuento y total estimado y permite desplegar la dirección de la sucursal elegida. El comprobante ofrece un acceso al saldo. El catálogo indica cuántos puntos faltan y el estado del canje se actualiza cuando llega el aviso de la API. **Mi cuenta** abre una ventana con el número de cliente y los datos del perfil.
 
 ## 3. Matriz rol × ruta
 

@@ -181,8 +181,21 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
   gap: .5rem;
 }
 
-.navegacion-cliente { margin-bottom: 1rem; }
-#panel-cliente .tarjeta, #recompensas .elemento { scroll-margin-top: 1rem; }
+.navegacion-cliente {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: 1rem;
+  padding-block: .5rem;
+  background: var(--papel);
+}
+.navegacion-cliente a[aria-current], .navegacion-cliente a[aria-current]:hover {
+  background: var(--oliva);
+  color: var(--blanco);
+}
+#panel-cliente { max-width: 52rem; margin-inline: auto; }
+#panel-cliente .columnas { grid-template-columns: minmax(0, 1fr); }
+#panel-cliente .tarjeta, #recompensas .elemento { scroll-margin-top: 4.5rem; }
 
 .columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
 .productos-compra { margin: 0; padding: 0; min-width: 0; border: 0; }
@@ -260,8 +273,22 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
   background: var(--verde-claro);
 }
 .recompensa-recomendada p { margin: .2rem 0 .5rem; }
+.resultado-recomendacion > p { margin: 0 0 .5rem; }
+.recompensa-recomendada + .recompensa-recomendada { margin-top: .5rem; }
 #datos-cliente p { margin: .2rem 0 0; }
 #recargar-perfil { margin-bottom: .75rem; }
+.ventana-cuenta {
+  width: min(27rem, 100% - 2rem);
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  color: var(--texto);
+  box-shadow: 0 .625rem 2rem #17291d38;
+}
+.ventana-cuenta::backdrop { background: #17291d80; }
+.ventana-cuenta > .ayuda { margin-top: .65rem; }
+.detalle-sucursal { margin-top: -.45rem; }
+.detalle-sucursal summary { cursor: pointer; font-size: .9rem; color: var(--oliva); }
+.detalle-sucursal [role="status"], #recargar-direccion { margin-top: .35rem; }
 .estado-pendiente, .estado-solicitado { color: #744720; }
 .estado-pagada, .estado-confirmado { color: var(--correcto); }
 .estado-rechazada, .estado-cancelado { color: var(--error); }

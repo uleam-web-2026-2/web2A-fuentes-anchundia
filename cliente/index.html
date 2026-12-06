@@ -22,7 +22,7 @@
       <a class="marca" href="./" aria-label="LealCafé, inicio">LealCafé<span>.</span></a>
       <nav class="barra-acciones" aria-label="Cuenta">
         <span id="rol-sesion" class="rol" hidden></span>
-        <a id="enlace-mi-cuenta" class="boton boton-simple" href="#informacion-hito3" hidden>Mi cuenta</a>
+        <button type="button" id="abrir-mi-cuenta" class="boton boton-simple" aria-haspopup="dialog" aria-controls="ventana-mi-cuenta" hidden>Mi cuenta</button>
         <button type="button" id="muestra-login" class="boton boton-simple">Iniciar sesión</button>
         <button type="button" id="muestra-registro" class="boton boton-oscuro">Crear cuenta</button>
         <button type="button" id="cerrar-sesion" class="boton boton-simple" hidden>Cerrar sesión</button>
@@ -89,12 +89,12 @@
         </div>
       </div>
       <nav class="navegacion-cliente" aria-label="Accesos del cliente">
-        <a class="boton boton-oscuro" href="#compra">Pedir</a>
-        <a class="boton boton-borde" href="#mis-puntos">Mis puntos</a>
-        <a class="boton boton-borde" href="#canjear">Recompensas</a>
+        <a class="boton boton-borde" href="#compra" data-vista-cliente="pedido" aria-current="location">Pedir</a>
+        <a class="boton boton-borde" href="#mis-puntos" data-vista-cliente="puntos">Mis puntos</a>
+        <a class="boton boton-borde" href="#canjear" data-vista-cliente="recompensas">Recompensas</a>
       </nav>
       <div class="columnas">
-        <article class="tarjeta" id="compra" aria-labelledby="titulo-compra" tabindex="-1">
+        <article class="tarjeta" id="compra" aria-labelledby="titulo-compra" data-contenido-cliente="pedido" tabindex="-1">
           <h2 id="titulo-compra" tabindex="-1">Tu pedido</h2>
           <form id="form-compra" class="formulario">
             <fieldset id="campos-compra" class="formulario">
@@ -104,6 +104,11 @@
                 <div id="opciones-producto"></div>
               </fieldset>
               <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
+              <details id="detalle-sucursales" class="detalle-sucursal">
+                <summary>Ver dirección de la sucursal</summary>
+                <div id="direccion-sucursal" role="status"></div>
+                <button type="button" id="recargar-direccion" class="boton boton-borde" hidden>Reintentar consulta</button>
+              </details>
               <label>Cupón <input name="cupon" placeholder="BIENVENIDA10" autocomplete="off" maxlength="32" autocapitalize="characters"></label>
               <dl class="resumen-pedido">
                 <dt>Subtotal</dt><dd id="subtotal-compra">—</dd>
@@ -132,12 +137,12 @@
           <button type="button" id="consultar-pago" class="boton boton-borde" hidden>Actualizar estado del pago</button>
         </article>
 
-        <article class="tarjeta" id="mis-puntos" aria-labelledby="titulo-puntos" tabindex="-1">
+        <article class="tarjeta" id="mis-puntos" aria-labelledby="titulo-puntos" data-contenido-cliente="puntos" tabindex="-1" hidden>
           <div class="encabezado-tarjeta"><h2 id="titulo-puntos">Mis puntos</h2><button id="actualizar-puntos" class="boton boton-borde" type="button">Actualizar</button></div>
           <div id="movimientos" class="contenido-lista" aria-live="polite"></div>
         </article>
 
-        <article class="tarjeta" id="canjear" aria-labelledby="titulo-recompensas" tabindex="-1">
+        <article class="tarjeta" id="canjear" aria-labelledby="titulo-recompensas" data-contenido-cliente="recompensas" tabindex="-1" hidden>
           <h2 id="titulo-recompensas">Recompensas</h2>
           <div id="recomendador-cliente"></div>
           <form id="form-canje" class="formulario">
@@ -149,7 +154,7 @@
           <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
         </article>
 
-        <article class="tarjeta" id="seguimiento-canje" aria-labelledby="titulo-canje-propio" tabindex="-1">
+        <article class="tarjeta" id="seguimiento-canje" aria-labelledby="titulo-canje-propio" data-contenido-cliente="recompensas" tabindex="-1" hidden>
           <h2 id="titulo-canje-propio">Estado de mi canje</h2>
           <form id="form-consulta-canje" class="formulario">
             <label>Número de canje <input name="id" type="number" step="1" min="1" required></label>
@@ -160,21 +165,18 @@
           </div>
         </article>
 
-        <article class="tarjeta" id="informacion-hito3" aria-labelledby="titulo-mi-cuenta" tabindex="-1">
-          <h2 id="titulo-mi-cuenta">Mi cuenta</h2>
-          <p class="ayuda">N.º de cliente <strong id="numero-cliente">—</strong></p>
-          <div id="datos-cliente" class="contenido-lista" role="status"></div>
-          <button type="button" id="recargar-perfil" class="boton boton-borde" hidden>Reintentar carga de mi cuenta</button>
-          <form id="form-detalle-sucursal" class="formulario">
-            <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
-            <button type="submit" class="boton boton-borde" disabled>Ver dirección</button>
-          </form>
-          <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
-          <div id="direccion-sucursal" class="contenido-lista" role="status">
-            <p class="ayuda">Elige una sucursal para ver su dirección.</p>
-          </div>
-        </article>
       </div>
+      <dialog class="tarjeta ventana-cuenta" id="ventana-mi-cuenta" aria-labelledby="titulo-mi-cuenta">
+        <div class="encabezado-tarjeta">
+          <h2 id="titulo-mi-cuenta">Mi cuenta</h2>
+          <form method="dialog">
+            <button class="boton boton-borde" type="submit" autofocus>Cerrar</button>
+          </form>
+        </div>
+        <p class="ayuda">N.º de cliente <strong id="numero-cliente">—</strong></p>
+        <div id="datos-cliente" class="contenido-lista" role="status"></div>
+        <button type="button" id="recargar-perfil" class="boton boton-borde" hidden>Reintentar carga de mi cuenta</button>
+      </dialog>
     </section>
 
     <section id="panel-admin" class="panel" aria-labelledby="titulo-admin" hidden>
