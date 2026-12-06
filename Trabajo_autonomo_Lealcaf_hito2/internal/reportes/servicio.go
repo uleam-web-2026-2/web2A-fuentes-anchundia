@@ -12,8 +12,14 @@ var ErrPermiso = errors.New("solo administración puede consultar reportes")
 
 type Filtro struct{ Desde, Hasta, Estado string }
 type Venta struct {
-	Fecha         string `json:"fecha"`
-	Estado        string `json:"estado"`
+	Fecha         string          `json:"fecha"`
+	Estado        string          `json:"estado"`
+	Cantidad      int             `json:"cantidad"`
+	TotalCentavos int64           `json:"totalCentavos"`
+	PorMedio      []VentaPorMedio `json:"porMedio"`
+}
+type VentaPorMedio struct {
+	Metodo        string `json:"metodo"`
 	Cantidad      int    `json:"cantidad"`
 	TotalCentavos int64  `json:"totalCentavos"`
 }
@@ -44,7 +50,9 @@ func (s Servicio) Ventas(ctx context.Context, administra bool, f Filtro) ([]Vent
 	if !administra {
 		return nil, ErrPermiso
 	}
-	if f.Estado != "" && f.Estado != "pagada" && f.Estado != "pendiente" && f.Estado != "rechazada" {
+	switch f.Estado {
+	case "", "pagada", "pendiente", "rechazada", "vencida", "anulada":
+	default:
 		return nil, ErrFiltro
 	}
 	d, h, err := periodo(f)

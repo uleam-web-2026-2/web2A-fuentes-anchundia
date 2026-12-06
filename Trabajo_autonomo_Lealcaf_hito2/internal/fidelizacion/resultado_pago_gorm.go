@@ -88,14 +88,18 @@ func (r *RepositorioGORM) BloquearSolicitudPago(pagoID string) (SolicitudPago, e
 }
 
 func (r *RepositorioGORM) GuardarResultadoPago(solicitud SolicitudPago) error {
+	datos := map[string]any{
+		"estado":                solicitud.Estado,
+		"monto_pagado_centavos": solicitud.MontoPagadoCentavos,
+		"compra_id":             solicitud.CompraID,
+		"motivo_codigo":         solicitud.MotivoCodigo,
+	}
+	if solicitud.Comprobante != "" {
+		datos["comprobante"] = solicitud.Comprobante
+	}
 	cambio := r.DB.Model(&SolicitudPago{}).
 		Where("pago_id = ? AND estado = ?", solicitud.PagoID, EstadoPagoPendiente).
-		Updates(map[string]any{
-			"estado":                solicitud.Estado,
-			"monto_pagado_centavos": solicitud.MontoPagadoCentavos,
-			"compra_id":             solicitud.CompraID,
-			"motivo_codigo":         solicitud.MotivoCodigo,
-		})
+		Updates(datos)
 	if cambio.Error != nil {
 		return cambio.Error
 	}

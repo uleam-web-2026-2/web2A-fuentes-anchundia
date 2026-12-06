@@ -10,17 +10,22 @@ import (
 type Reportes struct{ DB *sql.DB }
 
 func (a Reportes) Ventas(ctx context.Context, desde, hasta time.Time, estado string) ([]reportes.Venta, error) {
-	// Las compras incluyen mostrador y pagos aprobados. Solo añadimos solicitudes
-	// pendientes/rechazadas: una compra aprobada nunca se cuenta dos veces.
+	// El total por fecha y estado se conserva. El desglose identifica el método
+	// de cada compra, incluso las del mostrador que no tienen solicitud de pago.
 	const consulta = `WITH operaciones AS (
-	 SELECT fecha, 'pagada'::text AS estado, round(total::numeric * 100)::bigint AS centavos FROM compras
-	 WHERE fecha >= $1 AND fecha < $2
+	 SELECT c.fecha, 'pagada'::text AS estado, round(c.total::numeric * 100)::bigint AS centavos,
+	  COALESCE(p.metodo, 'mostrador') AS metodo
+	 FROM compras c LEFT JOIN solicitudes_pago p ON p.compra_id = c.id AND p.estado = 'pagada'
+	 WHERE c.fecha >= $1 AND c.fecha < $2
 	 UNION ALL
-	 SELECT fecha, estado, 0::bigint FROM solicitudes_pago
+	 SELECT fecha, CASE WHEN estado = 'pendiente' AND
+	  fecha + CASE metodo WHEN 'efectivo' THEN interval '2 hours' WHEN 'deuna' THEN interval '24 hours' END <= CURRENT_TIMESTAMP
+	  THEN 'vencida' ELSE estado END, 0::bigint, metodo
+	 FROM solicitudes_pago
 	 WHERE fecha >= $1 AND fecha < $2 AND estado <> 'pagada'
-	) SELECT to_char(fecha AT TIME ZONE 'America/Guayaquil','YYYY-MM-DD'), estado,
+	) SELECT to_char(fecha AT TIME ZONE 'America/Guayaquil','YYYY-MM-DD'), estado, metodo,
 	 count(*), sum(centavos) FROM operaciones WHERE ($3 = '' OR estado = $3)
-	 GROUP BY 1,2 ORDER BY 1,2`
+	 GROUP BY 1,2,3 ORDER BY 1,2,3`
 	filas, err := a.DB.QueryContext(ctx, consulta, desde, hasta, estado)
 	if err != nil {
 		return nil, err
@@ -28,11 +33,19 @@ func (a Reportes) Ventas(ctx context.Context, desde, hasta time.Time, estado str
 	defer filas.Close()
 	resultado := []reportes.Venta{}
 	for filas.Next() {
-		var v reportes.Venta
-		if err := filas.Scan(&v.Fecha, &v.Estado, &v.Cantidad, &v.TotalCentavos); err != nil {
+		var fecha, estado string
+		var medio reportes.VentaPorMedio
+		if err := filas.Scan(&fecha, &estado, &medio.Metodo, &medio.Cantidad, &medio.TotalCentavos); err != nil {
 			return nil, err
 		}
-		resultado = append(resultado, v)
+		n := len(resultado)
+		if n == 0 || resultado[n-1].Fecha != fecha || resultado[n-1].Estado != estado {
+			resultado = append(resultado, reportes.Venta{Fecha: fecha, Estado: estado})
+		}
+		venta := &resultado[len(resultado)-1]
+		venta.Cantidad += medio.Cantidad
+		venta.TotalCentavos += medio.TotalCentavos
+		venta.PorMedio = append(venta.PorMedio, medio)
 	}
 	return resultado, filas.Err()
 }

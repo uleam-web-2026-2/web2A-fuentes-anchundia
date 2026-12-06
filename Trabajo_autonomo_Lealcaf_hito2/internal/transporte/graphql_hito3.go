@@ -15,9 +15,14 @@ import (
 
 // NuevoGraphQL registra un motor real de GraphQL sobre el servicio de reportes.
 func NuevoGraphQL(s reportes.Servicio) (gin.HandlerFunc, error) {
+	medio := graphql.NewObject(graphql.ObjectConfig{Name: "VentaPorMedio", Fields: graphql.Fields{
+		"metodo": {Type: graphql.NewNonNull(graphql.String)}, "cantidad": {Type: graphql.NewNonNull(graphql.Int)},
+		"totalCentavos": {Type: graphql.NewNonNull(graphql.Float)},
+	}})
 	venta := graphql.NewObject(graphql.ObjectConfig{Name: "Venta", Fields: graphql.Fields{
 		"fecha": {Type: graphql.NewNonNull(graphql.String)}, "estado": {Type: graphql.NewNonNull(graphql.String)},
 		"cantidad": {Type: graphql.NewNonNull(graphql.Int)}, "totalCentavos": {Type: graphql.NewNonNull(graphql.Float)},
+		"porMedio": {Type: graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(medio)))},
 	}})
 	recompensa := graphql.NewObject(graphql.ObjectConfig{Name: "RecompensaCanjeada", Fields: graphql.Fields{
 		"id": {Type: graphql.NewNonNull(graphql.ID)}, "nombre": {Type: graphql.NewNonNull(graphql.String)}, "cantidad": {Type: graphql.NewNonNull(graphql.Int)},

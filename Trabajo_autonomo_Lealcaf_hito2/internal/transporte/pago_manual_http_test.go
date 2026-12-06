@@ -101,6 +101,27 @@ func (e ensayoPago) comprobarCompras(t *testing.T, esperadas int64) {
 	}
 }
 
+func (e ensayoPago) recibirResultadoTarjeta(t *testing.T, id string) {
+	t.Helper()
+	instante := time.Now().UTC()
+	resultado := fidelizacion.ResultadoPago{
+		Version: 1, EventoID: "resultado-" + id, Tipo: "pago_aprobado",
+		PagoID: id, MontoCentavos: 200, Moneda: "USD", OcurridoEn: instante,
+	}
+	datos, err := json.Marshal(resultado)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mensaje := fidelizacion.MensajeColaPago{ID: resultado.EventoID, Tipo: resultado.Tipo, Datos: string(datos), CreadoEn: instante}
+	if err := e.db.Create(&mensaje).Error; err != nil {
+		t.Fatal(err)
+	}
+	procesado, err := e.servicio.ProcesarResultadoPago(context.Background())
+	if err != nil || !procesado {
+		t.Fatalf("no se recogió el resultado de tarjeta: %v", err)
+	}
+}
+
 func TestCriterio8_EfectivoConfirmaSinComprobante(t *testing.T) {
 	e := iniciarEnsayoPago(t)
 	pago := e.pedir(t, http.MethodPost, rutaPagoPrueba+"/efectivo", e.cliente, efectivoPrueba, 202)
@@ -163,22 +184,7 @@ func TestCriterio9_CancelarInvalidaLaConfirmacionPendiente(t *testing.T) {
 			ruta := rutaPagoPrueba + "/" + id
 			e.pedir(t, http.MethodPost, ruta+"/cancelar", e.cliente, "", 200)
 			if caso.medio == "tarjeta" {
-				instante := time.Now().UTC()
-				resultado := fidelizacion.ResultadoPago{
-					Version: 1, EventoID: "resultado-" + id, Tipo: "pago_aprobado",
-					PagoID: id, MontoCentavos: 200, Moneda: "USD", OcurridoEn: instante,
-				}
-				datos, err := json.Marshal(resultado)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if err := e.db.Create(&fidelizacion.MensajeColaPago{ID: resultado.EventoID, Tipo: resultado.Tipo, Datos: string(datos), CreadoEn: instante}).Error; err != nil {
-					t.Fatal(err)
-				}
-				procesado, err := e.servicio.ProcesarResultadoPago(context.Background())
-				if err != nil || !procesado {
-					t.Fatalf("no se recogió el resultado tardío: %v", err)
-				}
+				e.recibirResultadoTarjeta(t, id)
 			}
 			e.pedir(t, http.MethodPost, ruta+"/confirmar-efectivo", e.admin, "", 409)
 			actual := e.pedir(t, http.MethodGet, ruta, e.cliente, "", 200)

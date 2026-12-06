@@ -73,6 +73,7 @@ type SolicitudPago struct {
 	MontoPagadoCentavos *int
 	CompraID            *uint
 	MotivoCodigo        string `gorm:"size:32"`
+	Comprobante         string `gorm:"size:64"`
 	estadoPedidoActual  string
 }
 

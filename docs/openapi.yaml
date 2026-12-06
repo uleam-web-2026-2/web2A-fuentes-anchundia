@@ -730,6 +730,164 @@
         }
       }
     },
+    "/compras/solicitudes/deuna": {
+      "post": {
+        "tags": [
+          "Compras"
+        ],
+        "operationId": "solicitarPagoDeUna",
+        "summary": "Solicitar un pago simulado con DeUna",
+        "description": "Solo cliente autenticado. Devuelve una referencia única y deja el intento pendiente durante 24 horas. El mismo solicitud_id permite reintentar después del vencimiento.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "solicitud_id",
+                  "sucursal_id",
+                  "producto"
+                ],
+                "properties": {
+                  "solicitud_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                  },
+                  "sucursal_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "producto": {
+                    "$ref": "#/components/schemas/ProductoCompraID"
+                  }
+                }
+              },
+              "example": {
+                "solicitud_id": "pedido-002",
+                "sucursal_id": 1,
+                "producto": "cafe_solo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Pago pendiente con referencia de DeUna.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolicitudPagoRespuesta"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Ruta de consulta del intento.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/compras/solicitudes/{id}/confirmar-deuna": {
+      "post": {
+        "tags": [
+          "Compras"
+        ],
+        "operationId": "confirmarPagoDeUna",
+        "summary": "Confirmar DeUna con comprobante",
+        "description": "Solo administrador. La confirmación acredita puntos y notifica al dueño por WebSocket. Un pago cancelado, vencido o ya pagado devuelve 409.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Identificador del intento de pago, pago_id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "comprobante"
+                ],
+                "properties": {
+                  "comprobante": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                  }
+                }
+              },
+              "example": {
+                "comprobante": "FICTICIO-0001"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pedido pagado y puntos acreditados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolicitudPagoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/compras/solicitudes/{id}/cancelar": {
       "post": {
         "tags": [
@@ -1170,7 +1328,7 @@
                 }
               },
               "example": {
-                "query": "query Reportes($desde: String!, $hasta: String!) { ventas(desde: $desde, hasta: $hasta) { fecha estado cantidad totalCentavos } recompensasMasCanjeadas(desde: $desde, hasta: $hasta) { id nombre cantidad } }",
+                "query": "query Reportes($desde: String!, $hasta: String!) { ventas(desde: $desde, hasta: $hasta) { fecha estado cantidad totalCentavos porMedio { metodo cantidad totalCentavos } } recompensasMasCanjeadas(desde: $desde, hasta: $hasta) { id nombre cantidad } }",
                 "variables": {
                   "desde": "2026-12-01",
                   "hasta": "2026-12-03"
@@ -1752,7 +1910,11 @@
           },
           "metodo": {
             "type": "string",
-            "enum": ["tarjeta", "efectivo"]
+            "enum": ["tarjeta", "efectivo", "deuna"]
+          },
+          "referencia": {
+            "type": "string",
+            "description": "Código único de la simulación DeUna, incluido solo para ese método."
           },
           "estado_pedido": {
             "type": "string",

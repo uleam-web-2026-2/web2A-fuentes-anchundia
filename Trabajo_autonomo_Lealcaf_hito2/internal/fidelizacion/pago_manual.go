@@ -2,22 +2,37 @@ package fidelizacion
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
 const (
 	MetodoTarjeta     = "tarjeta"
 	MetodoEfectivo    = "efectivo"
+	MetodoDeUna       = "deuna"
 	EstadoPagoVencido = "vencida"
 	EstadoPagoAnulado = "anulada"
 )
 
 func (p SolicitudPago) VenceEn() *time.Time {
-	if p.Metodo != MetodoEfectivo {
+	var vigencia time.Duration
+	switch p.Metodo {
+	case MetodoEfectivo:
+		vigencia = 2 * time.Hour
+	case MetodoDeUna:
+		vigencia = 24 * time.Hour
+	default:
 		return nil
 	}
-	vence := p.Fecha.Add(2 * time.Hour)
+	vence := p.Fecha.Add(vigencia)
 	return &vence
+}
+
+func (p SolicitudPago) Referencia() string {
+	if p.Metodo == MetodoDeUna {
+		return "DEUNA-" + p.PagoID
+	}
+	return ""
 }
 
 func (p SolicitudPago) estadoEn(instante time.Time) string {
@@ -41,14 +56,17 @@ func (p SolicitudPago) EstadoPedido() string {
 	}
 }
 
-func (s *Servicio) SolicitarEfectivo(ctx context.Context, q Quien, entrada EntradaSolicitudPago) (SolicitudPago, error) {
+func (s *Servicio) SolicitarPagoManual(ctx context.Context, q Quien, entrada EntradaSolicitudPago, metodo string) (SolicitudPago, error) {
 	if q.Administra || q.ClienteID == 0 {
 		return SolicitudPago{}, ErrProhibido
+	}
+	if metodo != MetodoEfectivo && metodo != MetodoDeUna {
+		return SolicitudPago{}, ErrDatosInvalidos
 	}
 	if entrada.Cupon != "" {
 		return SolicitudPago{}, errorConMensaje(ErrDatosInvalidos, "el cupón se aplica en el pago con tarjeta")
 	}
-	p, err := s.prepararSolicitudPago(q.ClienteID, entrada, MetodoEfectivo)
+	p, err := s.prepararSolicitudPago(q.ClienteID, entrada, metodo)
 	if err != nil {
 		return SolicitudPago{}, err
 	}
@@ -56,6 +74,14 @@ func (s *Servicio) SolicitarEfectivo(ctx context.Context, q Quien, entrada Entra
 }
 
 func (s *Servicio) ConfirmarEfectivo(ctx context.Context, q Quien, id string) (SolicitudPago, error) {
+	return s.confirmarPagoManual(ctx, q, id, MetodoEfectivo, "")
+}
+
+func (s *Servicio) ConfirmarDeUna(ctx context.Context, q Quien, id, comprobante string) (SolicitudPago, error) {
+	return s.confirmarPagoManual(ctx, q, id, MetodoDeUna, strings.TrimSpace(comprobante))
+}
+
+func (s *Servicio) confirmarPagoManual(ctx context.Context, q Quien, id, metodo, comprobante string) (SolicitudPago, error) {
 	if !q.Administra {
 		return SolicitudPago{}, ErrProhibido
 	}
@@ -73,9 +99,13 @@ func (s *Servicio) ConfirmarEfectivo(ctx context.Context, q Quien, id string) (S
 		if pago.estadoEn(instante) != EstadoPagoPendiente {
 			return errorConMensaje(ErrSolicitudPagoEnConflicto, "el pago ya no está por confirmar")
 		}
-		if pago.Metodo != MetodoEfectivo {
-			return errorConMensaje(ErrSolicitudPagoEnConflicto, "este pago no es en efectivo")
+		if pago.Metodo != metodo {
+			return errorConMensaje(ErrSolicitudPagoEnConflicto, "el método no corresponde a este pago")
 		}
+		if metodo == MetodoDeUna && !identificadorPago.MatchString(comprobante) {
+			return errorConMensaje(ErrDatosInvalidos, "indica un número de comprobante válido")
+		}
+		pago.Comprobante = comprobante
 		if err := materializarCompraPagada(tx, &pago, ResultadoPago{MontoCentavos: pago.MontoCentavos, OcurridoEn: instante}); err != nil {
 			return err
 		}

@@ -34,6 +34,7 @@ type solicitudPagoRespuesta struct {
 	Metodo       string     `json:"metodo"`
 	EstadoPedido string     `json:"estado_pedido"`
 	VenceEn      *time.Time `json:"vence_en,omitempty"`
+	Referencia   string     `json:"referencia,omitempty"`
 }
 
 type solicitudPagoAdministracion struct {
@@ -46,6 +47,7 @@ func nuevaSolicitudPagoRespuesta(solicitud fidelizacion.SolicitudPago) solicitud
 	return solicitudPagoRespuesta{
 		PagoID: solicitud.PagoID, SolicitudID: solicitud.SolicitudID, Metodo: solicitud.Metodo,
 		Estado: solicitud.Estado, EstadoPedido: solicitud.EstadoPedido(), VenceEn: solicitud.VenceEn(), Producto: solicitud.Producto,
+		Referencia:     solicitud.Referencia(),
 		ProductoNombre: fidelizacion.NombreProductoCompra(solicitud.Producto),
 		SucursalID:     solicitud.SucursalID, MontoCentavos: solicitud.MontoCentavos, Moneda: "USD",
 		MontoPagadoCentavos: solicitud.MontoPagadoCentavos, CompraID: solicitud.CompraID,
