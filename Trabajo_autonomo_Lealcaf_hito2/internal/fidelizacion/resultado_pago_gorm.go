@@ -73,6 +73,12 @@ func (r *RepositorioGORM) ConsumirResultadoPago(ctx context.Context, aplicar fun
 
 func (r *RepositorioGORM) BloquearSolicitudPago(pagoID string) (SolicitudPago, error) {
 	var solicitud SolicitudPago
+	if err := r.DB.Select("cliente_id").Where("pago_id = ?", pagoID).Take(&solicitud).Error; err != nil {
+		return SolicitudPago{}, errorRegistro(err, "solicitud de pago")
+	}
+	if _, err := r.Cliente(solicitud.ClienteID, true); err != nil {
+		return SolicitudPago{}, err
+	}
 	consulta := r.DB
 	if r.DB.Dialector.Name() == "postgres" {
 		consulta = consulta.Clauses(clause.Locking{Strength: "UPDATE"})

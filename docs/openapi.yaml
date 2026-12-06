@@ -484,7 +484,7 @@
         ],
         "operationId": "solicitarPagoCompra",
         "summary": "Solicitar un pago simulado",
-        "description": "Solo cliente autenticado. Guarda la compra pendiente y el mensaje en una transacción. El mismo solicitud_id con los mismos datos recupera el pago existente si el cliente y la sucursal siguen activos. El servidor obtiene el importe bruto del menú de productos; aún no se acredita saldo.",
+        "description": "Solo cliente autenticado. Guarda la compra pendiente y el mensaje en una transacción. El mismo solicitud_id con los mismos datos recupera el pago pendiente o permite un nuevo intento tras vencer un pago manual. Los pedidos pagados o cancelados devuelven 409. El servidor obtiene el importe del catálogo y acredita saldo al confirmar.",
         "requestBody": {
           "required": true,
           "content": {
@@ -587,6 +587,194 @@
           },
           "404": {
             "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/compras/solicitudes/efectivo": {
+      "post": {
+        "tags": [
+          "Compras"
+        ],
+        "operationId": "solicitarPagoEfectivo",
+        "summary": "Solicitar un pago en efectivo",
+        "description": "Cliente autenticado. El pago queda pendiente durante dos horas. Reutiliza solicitud_id para reintentar el mismo pedido tras el vencimiento.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "solicitud_id",
+                  "sucursal_id",
+                  "producto"
+                ],
+                "properties": {
+                  "solicitud_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                  },
+                  "sucursal_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "producto": {
+                    "$ref": "#/components/schemas/ProductoCompraID"
+                  }
+                }
+              },
+              "example": {
+                "solicitud_id": "pedido-001",
+                "sucursal_id": 1,
+                "producto": "cafe_solo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Pago efectivo pendiente, sin acreditar puntos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolicitudPagoRespuesta"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Ruta de consulta del intento.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/compras/solicitudes/{id}/confirmar-efectivo": {
+      "post": {
+        "tags": [
+          "Compras"
+        ],
+        "operationId": "confirmarPagoEfectivo",
+        "summary": "Confirmar un pago en efectivo",
+        "description": "Solo administrador. No necesita cuerpo ni comprobante. Un pago cancelado, vencido o ya pagado devuelve 409.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Identificador del intento de pago, pago_id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido pagado y puntos acreditados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolicitudPagoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/compras/solicitudes/{id}/cancelar": {
+      "post": {
+        "tags": [
+          "Compras"
+        ],
+        "operationId": "cancelarPedidoPendiente",
+        "summary": "Cancelar un pedido con pago pendiente",
+        "description": "El dueño o un administrador cancela el pedido e invalida el intento pendiente. Devuelve 409 si el intento ya no está pendiente.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Identificador del intento de pago, pago_id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido cancelado e intento anulado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolicitudPagoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
           },
           "500": {
             "$ref": "#/components/responses/Error500"
@@ -1544,7 +1732,10 @@
         "type": "object",
         "required": [
           "pago_id",
+          "solicitud_id",
+          "metodo",
           "estado",
+          "estado_pedido",
           "producto",
           "sucursal_id",
           "monto_centavos",
@@ -1555,12 +1746,31 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,64}$"
           },
+          "solicitud_id": {
+            "type": "string",
+            "description": "Identificador del pedido, compartido por sus intentos de pago."
+          },
+          "metodo": {
+            "type": "string",
+            "enum": ["tarjeta", "efectivo"]
+          },
+          "estado_pedido": {
+            "type": "string",
+            "enum": ["pendiente", "pagado", "cancelado"]
+          },
+          "vence_en": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Instante en que vence un pago manual pendiente."
+          },
           "estado": {
             "type": "string",
             "enum": [
               "pendiente",
               "pagada",
-              "rechazada"
+              "rechazada",
+              "vencida",
+              "anulada"
             ]
           },
           "producto": {
