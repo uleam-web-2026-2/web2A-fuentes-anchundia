@@ -141,6 +141,18 @@ func (r *RepositorioGORM) Canjes(estado string) ([]Canje, error) {
 	err := consulta.Find(&canjes).Error
 	return canjes, err
 }
+
+func (r *RepositorioGORM) CanjesDeCliente(ctx context.Context, clienteID uint) ([]CanjePropio, error) {
+	var canjes []CanjePropio
+	err := r.DB.WithContext(ctx).Model(&Canje{}).
+		Select("canjes.*, COALESCE(recompensas.nombre, '') AS recompensa_nombre").
+		Joins("LEFT JOIN recompensas ON recompensas.id = canjes.recompensa_id").
+		Where("canjes.cliente_id = ?", clienteID).
+		Order("canjes.fecha DESC, canjes.id DESC").Limit(50).
+		Scan(&canjes).Error
+	return canjes, err
+}
+
 func (r *RepositorioGORM) Canje(id uint, bloquear bool) (Canje, error) {
 	var canje Canje
 	consulta := r.DB

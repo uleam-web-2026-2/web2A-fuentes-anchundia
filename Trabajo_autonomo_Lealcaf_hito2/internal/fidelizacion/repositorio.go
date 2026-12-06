@@ -21,6 +21,7 @@ type Repositorio interface {
 	CrearMovimiento(movimiento *MovimientoPuntos) error
 	CrearCanje(canje *Canje) error
 	Canjes(estado string) ([]Canje, error)
+	CanjesDeCliente(ctx context.Context, clienteID uint) ([]CanjePropio, error)
 	Canje(id uint, bloquear bool) (Canje, error)
 	CambiarEstadoCanje(id uint, desde, hasta string) error
 	EnTransaccion(operacion func(RepositorioTransaccion) error) error

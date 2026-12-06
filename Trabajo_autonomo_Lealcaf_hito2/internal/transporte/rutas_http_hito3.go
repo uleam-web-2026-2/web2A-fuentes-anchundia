@@ -25,5 +25,6 @@ func RegistrarREST(r *gin.Engine, servicio *fidelizacion.Servicio, auth *fideliz
 	g.POST("/canjes", SoloRol(fidelizacion.RolCliente), a.SolicitarCanje)
 	g.GET("/canjes", SoloRol(fidelizacion.RolAdministrador), a.ListarCanjes)
 	g.GET("/canjes/:id", a.ObtenerCanje)
+	g.GET("/mis-canjes", SoloRol(fidelizacion.RolCliente), a.ListarMisCanjes)
 	g.PATCH("/canjes/:id/estado", SoloRol(fidelizacion.RolAdministrador), a.ActualizarEstadoCanje)
 }

@@ -188,6 +188,7 @@ function abrirSesion(datos) {
   cargarProductosCompra(cuenta);
   cargarPuntos(cuenta);
   cargarRecompensas(cuenta);
+  cargarCanjesCliente(cuenta);
   if (cuponPorAplicar) {
     if (location.hash) location.hash = "#compra";
     enfocar("#titulo-compra");
@@ -208,7 +209,7 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   cuponPorAplicar = "";
   for (const formulario of formulariosPanel) formulario.reset();
   for (const id of ["#compra-mensaje", "#canje-mensaje", "#admin-canje-mensaje", "#venta-mensaje"]) mensaje(id);
-  for (const id of ["#movimientos", "#recompensas", "#canje-propio", "#admin-pagos", "#admin-canjes", "#puntos-admin"]) $(id).replaceChildren();
+  for (const id of ["#movimientos", "#recompensas", "#mis-canjes", "#canje-propio", "#admin-pagos", "#admin-canjes", "#puntos-admin"]) $(id).replaceChildren();
   $("#opciones-producto").replaceChildren();
   $("#filtro-canjes").value = "";
   $("#saldo-puntos").textContent = "—";
@@ -218,7 +219,10 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   $("#detalle-sucursales").open = false;
   $("#direccion-sucursal").replaceChildren();
   $("#recargar-direccion").hidden = true;
-  estadoLista("#canje-propio", "Aquí verás el estado de tu canje. Si ya tienes un número, puedes consultarlo arriba.");
+  $("#canje-propio").hidden = true;
+  estadoLista("#canje-propio", "Selecciona un canje para ver el detalle.");
+  $("#seguimiento-canje details").open = false;
+  $(".comprobante-impresion")?.remove();
   pintarPago(null);
   mostrarSesion();
   mostrarCuenta(false, texto);
@@ -234,6 +238,12 @@ function conectarAvisos(cuenta) {
   socket.addEventListener("open", () => {
     if (sesion !== cuenta) return;
     if (cuenta.pago?.estado === "pendiente") consultarPago(cuenta);
+    if (cuenta.rol === "cliente" && cuenta.yaConectado) {
+      cargarCanjesCliente(cuenta);
+      if (cuenta.canjeConsultado) consultarCanje(cuenta, cuenta.canjeConsultado);
+      cargarPuntos(cuenta);
+    }
+    cuenta.yaConectado = true;
   });
   socket.addEventListener("message", ({ data }) => {
     if (sesion !== cuenta) return;
@@ -246,8 +256,9 @@ function conectarAvisos(cuenta) {
     if (["pago_aprobado", "pago_rechazado"].includes(aviso.tipo) && aviso.pago_id === cuenta.pago?.pago_id) {
       consultarPago(cuenta);
     }
-    if (aviso.tipo === "estado_cambiado" && aviso.id === cuenta.canjeConsultado) {
-      consultarCanje(cuenta, aviso.id);
+    if (aviso.tipo === "estado_cambiado" && cuenta.rol === "cliente") {
+      if (aviso.id === cuenta.canjeConsultado) consultarCanje(cuenta, aviso.id);
+      cargarCanjesCliente(cuenta);
       cargarPuntos(cuenta);
     }
     if (aviso.tipo === "canje_nuevo" && cuenta.rol === "administrador") cargarCanjesAdmin(cuenta);
@@ -372,7 +383,7 @@ function pintarPago(pago) {
   const referencia = nodo("p", `Referencia: ${pago.pago_id}`, "ayuda referencia");
   const panel = $("#pago-actual");
   if (pago.estado === "pagada") {
-    panel.replaceChildren(titulo, referencia, crearComprobante(pago));
+    panel.replaceChildren(titulo, crearComprobante(pago));
     return;
   }
   const textos = {
@@ -386,37 +397,37 @@ function crearComprobante(pago) {
   const campos = [
     ["Compra", `#${pago.compra_id}`],
     ["Producto", pago.producto_nombre ?? sesion.productos.get(pago.producto)?.nombre ?? pago.producto],
+    ["Sucursal", sesion.sucursales.get(pago.sucursal_id) ?? `Sucursal n.º ${pago.sucursal_id}`],
+    ["Referencia", pago.pago_id],
     ["Subtotal", formatoUSD.format(pago.monto_centavos / 100)],
     ["Descuento", formatoUSD.format((pago.monto_centavos - pago.monto_pagado_centavos) / 100)],
     ["Total pagado", formatoUSD.format(pago.monto_pagado_centavos / 100)],
   ];
   const comprobante = nodo("section", "", "comprobante");
-  const titulo = nodo("h3", "Comprobante de compra simulada");
+  const encabezado = nodo("div", "", "comprobante-encabezado");
+  encabezado.append(nodo("p", "LealCafé", "comprobante-marca"), nodo("h3", "Comprobante de compra simulada"));
   const detalle = nodo("dl");
   for (const [nombre, valor] of campos) {
-    detalle.append(nodo("dt", nombre), nodo("dd", valor));
+    const total = nombre === "Total pagado" ? "comprobante-total" : "";
+    detalle.append(nodo("dt", nombre, total), nodo("dd", valor, total));
   }
-  const descargar = nodo("button", "Descargar comprobante", "boton boton-borde");
-  descargar.type = "button";
-  descargar.addEventListener("click", () => {
-    const lineas = [
-      `LealCafé · ${titulo.textContent}`,
-      `Referencia: ${pago.pago_id}`,
-      ...campos.map(([nombre, valor]) => `${nombre}: ${valor}`),
-    ];
-    const url = URL.createObjectURL(new Blob([lineas.join("\n")], { type: "text/plain;charset=utf-8" }));
-    const enlace = nodo("a");
-    enlace.href = url;
-    enlace.download = `lealcafe-compra-${pago.compra_id}.txt`;
-    enlace.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const imprimir = nodo("button", "Imprimir o guardar como PDF", "boton boton-borde");
+  imprimir.type = "button";
+  imprimir.addEventListener("click", () => {
+    $(".comprobante-impresion")?.remove();
+    const copia = comprobante.cloneNode(true);
+    copia.classList.add("comprobante-impresion");
+    copia.querySelector(".acciones-cliente").remove();
+    document.body.append(copia);
+    window.addEventListener("afterprint", () => copia.remove(), { once: true });
+    window.print();
   });
   const puntos = nodo("a", "Ver mis puntos", "boton boton-simple");
   puntos.href = "#mis-puntos";
   puntos.dataset.vistaCliente = "puntos";
   const acciones = nodo("div", "", "acciones-cliente");
-  acciones.append(descargar, puntos);
-  comprobante.append(titulo, detalle, acciones);
+  acciones.append(imprimir, puntos);
+  comprobante.append(encabezado, detalle, acciones);
   return comprobante;
 }
 
@@ -607,10 +618,10 @@ async function solicitarCanje(evento) {
   try {
     const canje = await pedir("/canjes", { metodo: "POST", cuerpo: { recompensa_id: recompensaId, sucursal_id: sucursalId }, cuenta });
     mensaje("#canje-mensaje", `Canje #${canje.id} solicitado.`);
-    $("#form-consulta-canje").elements.id.value = canje.id;
     cuenta.canjeConsultado = canje.id;
     mostrarCanje(canje, cuenta);
     enfocar("#seguimiento-canje");
+    cargarCanjesCliente(cuenta);
     cargarPuntos(cuenta);
   } catch (error) {
     if (sesion === cuenta) mensaje("#canje-mensaje", detalleError(error, "No pudimos solicitar el canje. Inténtalo de nuevo."), true);
@@ -619,8 +630,49 @@ async function solicitarCanje(evento) {
   }
 }
 
+async function cargarCanjesCliente(cuenta) {
+  if (!cuenta || sesion !== cuenta) return;
+  const consulta = Symbol();
+  cuenta.consultaMisCanjes = consulta;
+  const actualizar = $("#actualizar-mis-canjes");
+  actualizar.disabled = true;
+  estadoLista("#mis-canjes", "Cargando tus canjes…");
+  try {
+    const { canjes } = await pedir("/mis-canjes", { cuenta });
+    if (cuenta.consultaMisCanjes !== consulta) return;
+    cuenta.misCanjes = new Map(canjes.map((canje) => [canje.id, canje]));
+    if (!canjes.length) {
+      estadoLista("#mis-canjes", "Aún no tienes canjes. Cuando solicites una recompensa, aparecerá aquí.");
+      return;
+    }
+    $("#canje-propio").hidden = false;
+    $("#mis-canjes").replaceChildren(lista(canjes.map((canje) => {
+      const identificador = `Canje #${canje.id}`;
+      const item = fila(canje.recompensa_nombre || identificador,
+        nodo("strong", estadoCanje[canje.estado], `estado-${canje.estado}`));
+      const boton = nodo("button", "Ver detalle", "boton boton-borde");
+      boton.type = "button";
+      boton.setAttribute("aria-label", `Ver detalle de ${identificador}`);
+      boton.addEventListener("click", () => {
+        consultarCanje(cuenta, canje.id);
+        enfocar("#canje-propio");
+      });
+      item.append(nodo("p", `${identificador} · ${textoFecha(canje.fecha)}`, "ayuda"), boton);
+      return item;
+    })));
+  } catch (error) {
+    if (sesion === cuenta && cuenta.consultaMisCanjes === consulta) {
+      estadoLista("#mis-canjes", detalleError(error, "No pudimos cargar tus canjes. Inténtalo de nuevo."), true);
+    }
+  } finally {
+    if (sesion === cuenta && cuenta.consultaMisCanjes === consulta) actualizar.disabled = false;
+  }
+}
+
 function mostrarCanje(canje, cuenta) {
-  const filaCanje = fila(`Canje #${canje.id}`, nodo("strong", estadoCanje[canje.estado], `estado-${canje.estado}`));
+  const numero = `Canje #${canje.id}`;
+  const nombre = cuenta.misCanjes?.get(canje.id)?.recompensa_nombre;
+  const filaCanje = fila(nombre || numero, nodo("strong", estadoCanje[canje.estado], `estado-${canje.estado}`));
   const sucursal = cuenta.sucursales.get(canje.sucursal_id);
   const instrucciones = {
     solicitado: "Te avisaremos aquí cuando la sucursal revise tu solicitud.",
@@ -628,21 +680,26 @@ function mostrarCanje(canje, cuenta) {
     cancelado: "Este canje fue cancelado.",
   };
   filaCanje.append(
-    nodo("p", `${canje.puntos_utilizados} puntos · ${textoFecha(canje.fecha)}`, "ayuda"),
+    nodo("p", `${nombre ? `${numero} · ` : ""}${canje.puntos_utilizados} puntos · ${textoFecha(canje.fecha)}`, "ayuda"),
     nodo("p", sucursal ? `Sucursal: ${sucursal}` : `Sucursal n.º ${canje.sucursal_id}`, "ayuda"),
     nodo("p", instrucciones[canje.estado] ?? "", "detalle-canje"),
   );
-  $("#canje-propio").replaceChildren(lista([filaCanje]));
+  const vista = $("#canje-propio");
+  vista.hidden = false;
+  vista.replaceChildren(lista([filaCanje]));
 }
 
 async function consultarCanje(cuenta, id) {
+  const consulta = Symbol();
+  cuenta.consultaCanje = consulta;
   cuenta.canjeConsultado = id;
+  $("#canje-propio").hidden = false;
   estadoLista("#canje-propio", "Consultando canje…");
   try {
     const canje = await pedir(`/canjes/${id}`, { cuenta });
-    if (cuenta.canjeConsultado === id) mostrarCanje(canje, cuenta);
+    if (cuenta.consultaCanje === consulta) mostrarCanje(canje, cuenta);
   } catch (error) {
-    if (sesion === cuenta && cuenta.canjeConsultado === id) {
+    if (sesion === cuenta && cuenta.consultaCanje === consulta) {
       estadoLista("#canje-propio", detalleError(error, "No pudimos consultar el canje. Inténtalo de nuevo."), true);
     }
   }
@@ -797,9 +854,11 @@ $("#form-compra").elements.sucursal_id.addEventListener("change", () => {
 $("#recargar-direccion").addEventListener("click", () => consultarSucursalCliente(sesion));
 for (const boton of reintentosSucursal) boton.addEventListener("click", () => cargarSucursales(sesion));
 $("#form-canje").addEventListener("submit", solicitarCanje);
+$("#actualizar-mis-canjes").addEventListener("click", () => cargarCanjesCliente(sesion));
 $("#form-consulta-canje").addEventListener("submit", (evento) => {
   evento.preventDefault();
   consultarCanje(sesion, Number(evento.currentTarget.elements.id.value));
+  enfocar("#canje-propio");
 });
 $("#actualizar-admin").addEventListener("click", () => actualizarAdmin(sesion));
 $("#filtro-canjes").addEventListener("change", () => cargarCanjesAdmin(sesion));

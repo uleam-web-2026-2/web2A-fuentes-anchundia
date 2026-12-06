@@ -696,6 +696,37 @@
         ]
       }
     },
+    "/mis-canjes": {
+      "get": {
+        "tags": [
+          "Canjes"
+        ],
+        "operationId": "listarMisCanjes",
+        "summary": "Consultar mis canjes recientes",
+        "description": "Solo para el cliente titular autenticado. Devuelve sus 50 solicitudes más recientes, con el nombre de la recompensa y el estado de cada una. El cliente se identifica con el token.",
+        "responses": {
+          "200": {
+            "description": "Canjes del cliente ordenados del más reciente al más antiguo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MisCanjesRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/canjes/{id}": {
       "get": {
         "tags": [
@@ -2091,6 +2122,31 @@
         "required": [
           "canjes"
         ]
+      },
+      "MisCanjesRespuesta": {
+        "type": "object",
+        "required": ["canjes"],
+        "properties": {
+          "canjes": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "allOf": [
+                { "$ref": "#/components/schemas/Canje" },
+                {
+                  "type": "object",
+                  "required": ["recompensa_nombre"],
+                  "properties": {
+                    "recompensa_nombre": {
+                      "type": "string",
+                      "description": "Nombre de la recompensa al consultar el canje."
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
       },
       "SucursalesRespuesta": {
         "type": "object",

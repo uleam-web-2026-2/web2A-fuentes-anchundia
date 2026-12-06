@@ -40,7 +40,8 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 | `/#compra` · pedido (cliente) | `POST /compras/solicitudes`, `GET /compras/solicitudes/{id}`, `/ws` | Enviando solicitud de pago… | Aún no tienes un pago en esta sesión. | No pudimos confirmar el envío. Reintenta sin cambiar la solicitud. / No pudimos consultar el estado del pago. Inténtalo de nuevo. |
 | `/#mis-puntos` · mis puntos (cliente) | `GET /clientes/{id}/puntos` | Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar los puntos. Inténtalo de nuevo. |
 | `/#canjear` · catálogo y canje (cliente) | `GET /recompensas`, `POST /canjes` | Cargando recompensas… / Solicitando canje… | Aún no hay recompensas disponibles. | No pudimos cargar las recompensas. Inténtalo de nuevo. / No pudimos solicitar el canje. Inténtalo de nuevo. |
-| `/#seguimiento-canje` · consultar canje (cliente) | `GET /canjes/{id}`, `/ws` | Consultando canje… | Aquí verás el estado de tu canje. Si ya tienes un número, puedes consultarlo arriba. | No pudimos consultar el canje. Inténtalo de nuevo. |
+| `/#seguimiento-canje` · Mis canjes (cliente) | `GET /mis-canjes`, `/ws` | Cargando tus canjes… | Aún no tienes canjes. Cuando solicites una recompensa, aparecerá aquí. | No pudimos cargar tus canjes. Inténtalo de nuevo. |
+| `/#seguimiento-canje` · detalle de un canje (cliente) | `GET /canjes/{id}`, `/ws` | Consultando canje… | Selecciona un canje para ver el detalle. | No pudimos consultar el canje. Inténtalo de nuevo. |
 | `/#admin-pagos` · pagos recientes (administrador) | `GET /compras/solicitudes` | Cargando pagos… | Aún no hay pagos de prueba. | No pudimos cargar los pagos. Inténtalo de nuevo. |
 | `/#admin-canjes` · canjes (administrador) | `GET /canjes`, `PATCH /canjes/{id}/estado`, `/ws` | Cargando canjes… / Actualizando canje… | No hay canjes para este filtro. | No pudimos cargar los canjes. Inténtalo de nuevo. / No pudimos actualizar el canje. Inténtalo de nuevo. |
 | `/#form-venta` · venta de mostrador (administrador) | `GET /sucursales`, `POST /compras` | Registrando venta… | Formulario en blanco | No pudimos registrar la venta. Inténtalo de nuevo. |
@@ -67,7 +68,7 @@ En Render se verificó por HTTP el registro, la sesión y una compra simulada co
 
 Los componentes nuevos reutilizan las clases CSS existentes. La sesión continúa en memoria y se retiran sus paneles al salir. El contrato canónico nuevo es docs/openapi.yaml y su HTML docs/api.html; el contrato recibido en el módulo se conserva como corte histórico.
 
-El cliente cambia entre las vistas **Pedir**, **Mis puntos** y **Recompensas**. El pedido anticipa subtotal, descuento y total estimado y permite desplegar la dirección de la sucursal elegida. El comprobante ofrece un acceso al saldo. El catálogo indica cuántos puntos faltan y el estado del canje se actualiza cuando llega el aviso de la API. **Mi cuenta** abre una ventana con el número de cliente y los datos del perfil.
+El cliente cambia entre las vistas **Pedir**, **Mis puntos** y **Recompensas**. El pedido anticipa subtotal, descuento y total estimado y permite desplegar la dirección de la sucursal elegida. El comprobante de compra simulada ofrece un acceso al saldo y se puede imprimir o guardar como PDF desde el navegador. El catálogo indica cuántos puntos faltan. **Mis canjes** lista las solicitudes propias por fecha, recompensa y estado. La lista y el detalle se actualizan cuando llega el aviso de la API. **Mi cuenta** abre una ventana con el número de cliente y los datos del perfil.
 
 ## 3. Matriz rol × ruta
 
@@ -88,6 +89,7 @@ Rutas disponibles en este corte local. El servidor aplica los permisos en cada p
 | `POST /compras` | Administrador | Registrar venta de mostrador. |
 | `POST /canjes` | Cliente | Solicitar una recompensa. |
 | `GET /canjes/{id}` | Cliente dueño y administrador | Consultar un canje por número. |
+| `GET /mis-canjes` | Cliente autenticado | Listar sus canjes recientes para elegir uno y ver el detalle. |
 | `GET /canjes` | Administrador | Listar y filtrar canjes. |
 | `PATCH /canjes/{id}/estado` | Administrador | Confirmar o cancelar canje. |
 | `GET /ws` | Cliente y administrador con sesión | Avisos de pagos y canjes. |

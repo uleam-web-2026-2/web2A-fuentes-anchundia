@@ -152,6 +152,27 @@ func (a *API) ListarCanjes(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"canjes": nuevasCanjesRespuesta(canjes)})
 }
 
+type canjePropioRespuesta struct {
+	CanjeRespuesta
+	RecompensaNombre string `json:"recompensa_nombre"`
+}
+
+func (a *API) ListarMisCanjes(c *gin.Context) {
+	canjes, err := a.Servicio.ListarCanjesPropios(c.Request.Context(), quienGin(c))
+	if err != nil {
+		responderError(c, err)
+		return
+	}
+	respuesta := make([]canjePropioRespuesta, len(canjes))
+	for i, canje := range canjes {
+		respuesta[i] = canjePropioRespuesta{
+			CanjeRespuesta:   nuevaCanjeRespuesta(canje.Canje),
+			RecompensaNombre: canje.RecompensaNombre,
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"canjes": respuesta})
+}
+
 func (a *API) ObtenerCanje(c *gin.Context) {
 	id, ok := idDeRuta(c)
 	if !ok {

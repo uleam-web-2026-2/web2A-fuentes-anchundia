@@ -155,14 +155,21 @@
         </article>
 
         <article class="tarjeta" id="seguimiento-canje" aria-labelledby="titulo-canje-propio" data-contenido-cliente="recompensas" tabindex="-1" hidden>
-          <h2 id="titulo-canje-propio">Estado de mi canje</h2>
-          <form id="form-consulta-canje" class="formulario">
-            <label>Número de canje <input name="id" type="number" step="1" min="1" required></label>
-            <button class="boton boton-borde" type="submit">Consultar canje</button>
-          </form>
-          <div id="canje-propio" class="contenido-lista" aria-live="polite">
-            <p class="ayuda">Aquí verás el estado de tu canje. Si ya tienes un número, puedes consultarlo arriba.</p>
+          <div class="encabezado-tarjeta">
+            <h2 id="titulo-canje-propio">Mis canjes</h2>
+            <button class="boton boton-borde" id="actualizar-mis-canjes" type="button">Actualizar</button>
           </div>
+          <div id="mis-canjes" class="contenido-lista" aria-live="polite"></div>
+          <div id="canje-propio" class="contenido-lista" aria-live="polite" tabindex="-1" hidden>
+            <p class="ayuda">Selecciona un canje para ver el detalle.</p>
+          </div>
+          <details class="buscar-canje">
+            <summary>Buscar un canje por número</summary>
+            <form id="form-consulta-canje" class="formulario">
+              <label>Número de canje <input name="id" type="number" step="1" min="1" required></label>
+              <button class="boton boton-borde" type="submit">Consultar canje</button>
+            </form>
+          </details>
         </article>
 
       </div>

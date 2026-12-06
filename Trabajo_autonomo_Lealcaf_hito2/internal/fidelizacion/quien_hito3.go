@@ -1,10 +1,24 @@
 package fidelizacion
 
+import "context"
+
 // Quien expresa los permisos del actor en el negocio, sin conocer JWT ni HTTP.
 // Guía 3, paso 1.1. Son métodos nuevos; los métodos originales se conservan.
 type Quien struct {
 	ClienteID  uint
 	Administra bool
+}
+
+type CanjePropio struct {
+	Canje
+	RecompensaNombre string
+}
+
+func (s *Servicio) ListarCanjesPropios(ctx context.Context, q Quien) ([]CanjePropio, error) {
+	if q.Administra || q.ClienteID == 0 {
+		return nil, ErrProhibido
+	}
+	return s.Repo.CanjesDeCliente(ctx, q.ClienteID)
 }
 
 func (s *Servicio) PuntosPara(q Quien) (ConsultaPuntos, error) {
