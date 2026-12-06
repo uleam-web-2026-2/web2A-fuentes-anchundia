@@ -376,6 +376,50 @@
         }
       }
     },
+    "/compras/cupon-bienvenida": {
+      "get": {
+        "tags": [
+          "Compras"
+        ],
+        "operationId": "consultarCuponBienvenida",
+        "summary": "Consultar el estado del cupón de bienvenida",
+        "description": "Solo para el cliente autenticado. Un pago pendiente reserva el cupón. Una compra aprobada lo consume y un rechazo vuelve a dejarlo disponible.",
+        "responses": {
+          "200": {
+            "description": "Estado del cupón para el cliente autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "estado"
+                  ],
+                  "properties": {
+                    "estado": {
+                      "type": "string",
+                      "enum": [
+                        "disponible",
+                        "pendiente",
+                        "usado"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/productos": {
       "get": {
         "tags": [

@@ -20,7 +20,7 @@ type MensajeColaPago struct {
 
 func (MensajeColaPago) TableName() string { return "eventos_pago" }
 
-func (r *RepositorioGORM) GuardarSolicitudPago(ctx context.Context, solicitud SolicitudPago, evento EventoPagoSolicitado) (SolicitudPago, error) {
+func (r *RepositorioGORM) guardarSolicitudPago(ctx context.Context, solicitud SolicitudPago, evento EventoPagoSolicitado) (SolicitudPago, error) {
 	datos, err := json.Marshal(evento)
 	if err != nil {
 		return SolicitudPago{}, err

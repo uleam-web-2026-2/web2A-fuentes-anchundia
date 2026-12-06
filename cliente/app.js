@@ -70,6 +70,7 @@ async function pedir(ruta, { metodo = "GET", cuerpo, cuenta } = {}) {
   if (!respuesta.ok || !datos) {
     const error = new Error(datos?.error || "No pudimos completar la solicitud.");
     error.estatus = respuesta.status;
+    error.codigo = datos?.codigo;
     throw error;
   }
   return datos;
@@ -90,6 +91,7 @@ function bloquearCuenta(bloquear) {
   for (const selector of ["#form-login button", "#form-registro button", "#muestra-login", "#muestra-registro", "#empezar-compra", "[data-cupon]"]) {
     $(selector).disabled = bloquear;
   }
+  if (!bloquear && sesion?.rol === "cliente") pintarCuponBienvenida(sesion);
 }
 
 async function ingresar(evento) {
@@ -184,6 +186,7 @@ function abrirSesion(datos) {
   }
   const destino = mostrarVistaCliente(cuponPorAplicar ? "#compra" : location.hash);
   cajaCompra(cuenta, cuponPorAplicar);
+  cargarCuponBienvenida(cuenta);
   $("#numero-cliente").textContent = formatoEntero.format(cuenta.clienteId);
   cargarProductosCompra(cuenta);
   cargarPuntos(cuenta);
@@ -224,6 +227,7 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   $("#seguimiento-canje details").open = false;
   $(".comprobante-impresion")?.remove();
   pintarPago(null);
+  pintarCuponBienvenida(null);
   mostrarSesion();
   mostrarCuenta(false, texto);
 }
@@ -344,7 +348,7 @@ function cajaCompra(cuenta, cupon = "") {
   const formulario = $("#form-compra");
   const producto = cuenta.productos.get(formulario.elements.producto?.value);
   const pendiente = cuenta.pago?.estado === "pendiente";
-  if (cupon && !cuenta.intento && !pendiente) formulario.elements.cupon.value = cupon;
+  if (cupon && !cuenta.intento && !pendiente && !["usado", "pendiente"].includes(cuenta.estadoCupon)) formulario.elements.cupon.value = cupon;
   $("#campos-compra").disabled = Boolean(cuenta.intento) || pendiente;
   const botonPago = $("#solicitar-pago");
   botonPago.disabled = cuenta.enviandoPago || pendiente || !cuenta.sucursales.size || !producto;
@@ -353,11 +357,42 @@ function cajaCompra(cuenta, cupon = "") {
   else if (cuenta.intento) botonPago.textContent = "Reintentar envío";
   else if (pendiente) botonPago.textContent = "Esperando el resultado";
   const subtotal = producto?.precio_centavos;
-  const cuponValido = formulario.elements.cupon.value.trim().toUpperCase() === codigoBienvenida;
+  const cuponValido = formulario.elements.cupon.value.trim().toUpperCase() === codigoBienvenida &&
+    !["usado", "pendiente"].includes(cuenta.estadoCupon);
   const descuento = producto && cuponValido ? Math.floor(subtotal / 10) : 0;
   $("#subtotal-compra").textContent = producto ? formatoUSD.format(subtotal / 100) : "—";
   $("#descuento-compra").textContent = producto ? formatoUSD.format(descuento / 100) : "—";
   $("#total-compra").textContent = producto ? formatoUSD.format((subtotal - descuento) / 100) : "—";
+}
+
+function pintarCuponBienvenida(cuenta) {
+  const texto = {
+    usado: "Ya usaste el cupón de bienvenida.",
+    pendiente: "El cupón de bienvenida está en un pago pendiente.",
+  }[cuenta?.estadoCupon] ?? "";
+  mensaje("#estado-cupon-bienvenida", texto);
+  mensaje("#estado-cupon-pedido", texto || (cuenta?.estadoCupon === "disponible" ? "Cupón disponible." : ""));
+  $("[data-cupon]").disabled = Boolean(texto);
+  const campo = $("#form-compra").elements.cupon;
+  campo.placeholder = texto ? "" : codigoBienvenida;
+  if (texto && !cuenta.intento && campo.value.trim().toUpperCase() === codigoBienvenida) campo.value = "";
+  if (cuenta) cajaCompra(cuenta);
+}
+
+async function cargarCuponBienvenida(cuenta) {
+  const consulta = Symbol();
+  cuenta.consultaCupon = consulta;
+  mensaje("#estado-cupon-pedido", "Consultando tu cupón…");
+  try {
+    const { estado } = await pedir("/compras/cupon-bienvenida", { cuenta });
+    if (cuenta.consultaCupon !== consulta) return;
+    cuenta.estadoCupon = estado;
+    pintarCuponBienvenida(cuenta);
+  } catch {
+    if (sesion === cuenta && cuenta.consultaCupon === consulta) {
+      mensaje("#estado-cupon-pedido", "No pudimos consultar tu cupón. Se validará al pagar.", true);
+    }
+  }
 }
 
 function iniciarCompra(cupon = "") {
@@ -462,16 +497,23 @@ async function solicitarPago(evento) {
   mensaje("#compra-mensaje", "Enviando solicitud de pago…");
   try {
     cuenta.pago = await pedir("/compras/solicitudes", { metodo: "POST", cuerpo: cuenta.intento, cuenta });
+    cuenta.pagoConBienvenida = cuenta.intento.cupon.toUpperCase() === codigoBienvenida;
     cuenta.intento = null;
     cuenta.consultasRapidasPago = 4;
     pintarPago(cuenta.pago);
     mensaje("#compra-mensaje");
     if (cuenta.pago.estado === "pagada") cargarPuntos(cuenta);
+    if (cuenta.pagoConBienvenida) cargarCuponBienvenida(cuenta);
     programarConsultaPago(cuenta);
   } catch (error) {
     if (sesion !== cuenta) return;
     const huboRespuesta = error.estatus >= 400 && error.estatus < 500;
     if (huboRespuesta) cuenta.intento = null;
+    if (["cupon_ya_usado", "cupon_pendiente"].includes(error.codigo)) {
+      cuenta.consultaCupon = null;
+      cuenta.estadoCupon = error.codigo === "cupon_ya_usado" ? "usado" : "pendiente";
+      pintarCuponBienvenida(cuenta);
+    }
     mensaje("#compra-mensaje", detalleError(error, "No pudimos confirmar el envío. Reintenta sin cambiar la solicitud."), true);
   } finally {
     cuenta.enviandoPago = false;
@@ -492,6 +534,7 @@ async function consultarPago(cuenta) {
     pintarPago(resultado);
     if (!cuenta.intento) mensaje("#compra-mensaje");
     if (resultado.estado === "pagada" && pago.estado !== "pagada") cargarPuntos(cuenta);
+    if (cuenta.pagoConBienvenida && pago.estado === "pendiente" && resultado.estado !== "pendiente") cargarCuponBienvenida(cuenta);
   } catch {
     if (sesion === cuenta && !cuenta.intento && cuenta.pago?.pago_id === pago.pago_id) {
       mensaje("#compra-mensaje", "No pudimos consultar el estado del pago. Inténtalo de nuevo.", true);
@@ -620,6 +663,8 @@ async function solicitarCanje(evento) {
     mensaje("#canje-mensaje", `Canje #${canje.id} solicitado.`);
     cuenta.canjeConsultado = canje.id;
     mostrarCanje(canje, cuenta);
+    mostrarVistaCliente("#seguimiento-canje");
+    location.hash = "#seguimiento-canje";
     enfocar("#seguimiento-canje");
     cargarCanjesCliente(cuenta);
     cargarPuntos(cuenta);

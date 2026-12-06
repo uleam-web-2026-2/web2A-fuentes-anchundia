@@ -47,7 +47,8 @@
     <section class="promocion" id="promocion" aria-label="Cupón de bienvenida">
       <div>
         <p class="sobrelinea">Cupón de bienvenida</p>
-        <p><strong>10 % de descuento</strong> en tu compra simulada.</p>
+        <p><strong>10 % de descuento</strong> en una compra simulada por cliente.</p>
+        <p id="estado-cupon-bienvenida" role="status" hidden></p>
       </div>
       <button class="boton boton-cupon" type="button" data-cupon="BIENVENIDA10">Usar BIENVENIDA10</button>
     </section>
@@ -90,8 +91,9 @@
       </div>
       <nav class="navegacion-cliente" aria-label="Accesos del cliente">
         <a class="boton boton-borde" href="#compra" data-vista-cliente="pedido" aria-current="location">Pedir</a>
-        <a class="boton boton-borde" href="#mis-puntos" data-vista-cliente="puntos">Mis puntos</a>
         <a class="boton boton-borde" href="#canjear" data-vista-cliente="recompensas">Recompensas</a>
+        <a class="boton boton-borde" href="#mis-puntos" data-vista-cliente="puntos">Mis puntos</a>
+        <a class="boton boton-borde" href="#seguimiento-canje" data-vista-cliente="canjes">Mis canjes</a>
       </nav>
       <div class="columnas">
         <article class="tarjeta" id="compra" aria-labelledby="titulo-compra" data-contenido-cliente="pedido" tabindex="-1">
@@ -110,6 +112,7 @@
                 <button type="button" id="recargar-direccion" class="boton boton-borde" hidden>Reintentar consulta</button>
               </details>
               <label>Cupón <input name="cupon" placeholder="BIENVENIDA10" autocomplete="off" maxlength="32" autocapitalize="characters"></label>
+              <p id="estado-cupon-pedido" class="ayuda" role="status" hidden></p>
               <dl class="resumen-pedido">
                 <dt>Subtotal</dt><dd id="subtotal-compra">—</dd>
                 <dt>Descuento</dt><dd id="descuento-compra">—</dd>
@@ -154,7 +157,7 @@
           <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
         </article>
 
-        <article class="tarjeta" id="seguimiento-canje" aria-labelledby="titulo-canje-propio" data-contenido-cliente="recompensas" tabindex="-1" hidden>
+        <article class="tarjeta" id="seguimiento-canje" aria-labelledby="titulo-canje-propio" data-contenido-cliente="canjes" tabindex="-1" hidden>
           <div class="encabezado-tarjeta">
             <h2 id="titulo-canje-propio">Mis canjes</h2>
             <button class="boton boton-borde" id="actualizar-mis-canjes" type="button">Actualizar</button>
@@ -180,9 +183,12 @@
             <button class="boton boton-borde" type="submit" autofocus>Cerrar</button>
           </form>
         </div>
-        <p class="ayuda">N.º de cliente <strong id="numero-cliente">—</strong></p>
         <div id="datos-cliente" class="contenido-lista" role="status"></div>
         <button type="button" id="recargar-perfil" class="boton boton-borde" hidden>Reintentar carga de mi cuenta</button>
+        <dl class="cuenta-identificador">
+          <dt>N.º de cliente</dt>
+          <dd id="numero-cliente">—</dd>
+        </dl>
       </dialog>
     </section>
 

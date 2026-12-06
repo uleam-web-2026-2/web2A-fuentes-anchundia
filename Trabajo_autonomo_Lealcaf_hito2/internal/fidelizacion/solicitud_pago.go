@@ -12,6 +12,7 @@ import (
 
 const (
 	EstadoPagoPendiente = "pendiente"
+	CuponBienvenida     = "BIENVENIDA10"
 	tipoPagoSolicitado  = "pago_solicitado"
 	comboInicial        = "combo_cafe_pastel"
 	precioComboCentavos = 500
@@ -20,9 +21,18 @@ const (
 
 var (
 	ErrSolicitudPagoEnConflicto = errors.New("la solicitud ya se usó para una compra diferente")
+	ErrCuponBienvenidaUsado     = errors.New("Ya usaste el cupón de bienvenida.")
+	ErrCuponBienvenidaPendiente = errors.New("El cupón de bienvenida está en un pago pendiente. Espera su resultado o compra sin el cupón.")
 	identificadorPago           = regexp.MustCompile("^[A-Za-z0-9_-]{1,64}$")
 	codigoCupon                 = regexp.MustCompile("^[A-Z0-9-]{1,32}$")
 )
+
+func (s *Servicio) EstadoCuponBienvenida(ctx context.Context, q Quien) (string, error) {
+	if q.Administra || q.ClienteID == 0 {
+		return "", ErrProhibido
+	}
+	return s.Repo.EstadoCuponBienvenida(ctx, q.ClienteID)
+}
 
 type ProductoCompra struct {
 	ID             string `json:"id"`

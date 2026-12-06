@@ -92,6 +92,7 @@ func TestSolicitudPagoUsaElPrecioDelProductoElegido(t *testing.T) {
 	e := nuevoEntorno(t)
 	cliente := e.cliente(t, "0900000011", "cliente@example.invalid")
 	token := e.token(RolCliente, cliente.ID)
+	sinCupon := strings.Replace(cuerpoSolicitudPago, `" bienvenida10 "`, `""`, 1)
 	for _, caso := range []struct {
 		producto string
 		centavos float64
@@ -99,7 +100,7 @@ func TestSolicitudPagoUsaElPrecioDelProductoElegido(t *testing.T) {
 		{"cafe_solo", 200},
 		{"pastel_solo", 350},
 	} {
-		cuerpo := strings.Replace(cuerpoSolicitudPago, comboInicial, caso.producto, 1)
+		cuerpo := strings.Replace(sinCupon, comboInicial, caso.producto, 1)
 		cuerpo = strings.Replace(cuerpo, "checkout-1", "checkout-"+caso.producto, 1)
 		codigo, salida := e.solicitar(http.MethodPost, rutaSolicitudesPago, token, cuerpo)
 		exigirCodigo(t, codigo, http.StatusAccepted, salida)

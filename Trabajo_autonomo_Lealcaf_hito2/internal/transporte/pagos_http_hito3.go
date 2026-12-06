@@ -3,6 +3,7 @@
 package transporte
 
 import (
+	"errors"
 	"fidelizacion/internal/fidelizacion"
 	"net/http"
 	"time"
@@ -51,6 +52,15 @@ func (a *API) ListarProductosCompra(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"productos": fidelizacion.CatalogoCompra()})
 }
 
+func (a *API) ConsultarCuponBienvenida(c *gin.Context) {
+	estado, err := a.Servicio.EstadoCuponBienvenida(c.Request.Context(), quienGin(c))
+	if err != nil {
+		responderError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"estado": estado})
+}
+
 func (a *API) SolicitarPagoCompra(c *gin.Context) {
 	var entrada solicitudPagoPeticion
 	if err := c.ShouldBindJSON(&entrada); err != nil {
@@ -61,6 +71,14 @@ func (a *API) SolicitarPagoCompra(c *gin.Context) {
 		SolicitudID: entrada.SolicitudID, SucursalID: entrada.SucursalID, Producto: entrada.Producto,
 		Cupon: entrada.Cupon, TarjetaPrueba: entrada.TarjetaPrueba,
 	})
+	switch {
+	case errors.Is(err, fidelizacion.ErrCuponBienvenidaUsado):
+		c.JSON(http.StatusConflict, gin.H{"codigo": "cupon_ya_usado", "error": err.Error()})
+		return
+	case errors.Is(err, fidelizacion.ErrCuponBienvenidaPendiente):
+		c.JSON(http.StatusConflict, gin.H{"codigo": "cupon_pendiente", "error": err.Error()})
+		return
+	}
 	if err != nil {
 		responderError(c, err)
 		return

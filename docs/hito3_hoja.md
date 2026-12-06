@@ -38,6 +38,7 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 | `/#cuenta` · crear cuenta (público) | `POST /registro` | Creando la cuenta… | Formulario en blanco | No pudimos crear la cuenta. Inténtalo de nuevo. |
 | `/#compra` · sucursal (ambos roles) | `GET /sucursales` | Cargando sucursales… | No hay sucursales activas. | No se pudieron cargar las sucursales. |
 | `/#compra` · pedido (cliente) | `POST /compras/solicitudes`, `GET /compras/solicitudes/{id}`, `/ws` | Enviando solicitud de pago… | Aún no tienes un pago en esta sesión. | No pudimos confirmar el envío. Reintenta sin cambiar la solicitud. / No pudimos consultar el estado del pago. Inténtalo de nuevo. |
+| `/#compra` · cupón de bienvenida (cliente) | `GET /compras/cupon-bienvenida` | Consultando tu cupón… | Cupón disponible. | No pudimos consultar tu cupón. Se validará al pagar. |
 | `/#mis-puntos` · mis puntos (cliente) | `GET /clientes/{id}/puntos` | Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar los puntos. Inténtalo de nuevo. |
 | `/#canjear` · catálogo y canje (cliente) | `GET /recompensas`, `POST /canjes` | Cargando recompensas… / Solicitando canje… | Aún no hay recompensas disponibles. | No pudimos cargar las recompensas. Inténtalo de nuevo. / No pudimos solicitar el canje. Inténtalo de nuevo. |
 | `/#seguimiento-canje` · Mis canjes (cliente) | `GET /mis-canjes`, `/ws` | Cargando tus canjes… | Aún no tienes canjes. Cuando solicites una recompensa, aparecerá aquí. | No pudimos cargar tus canjes. Inténtalo de nuevo. |
@@ -68,7 +69,7 @@ En Render se verificó por HTTP el registro, la sesión y una compra simulada co
 
 Los componentes nuevos reutilizan las clases CSS existentes. La sesión continúa en memoria y se retiran sus paneles al salir. El contrato canónico nuevo es docs/openapi.yaml y su HTML docs/api.html; el contrato recibido en el módulo se conserva como corte histórico.
 
-El cliente cambia entre las vistas **Pedir**, **Mis puntos** y **Recompensas**. El pedido anticipa subtotal, descuento y total estimado y permite desplegar la dirección de la sucursal elegida. El comprobante de compra simulada ofrece un acceso al saldo y se puede imprimir o guardar como PDF desde el navegador. El catálogo indica cuántos puntos faltan. **Mis canjes** lista las solicitudes propias por fecha, recompensa y estado. La lista y el detalle se actualizan cuando llega el aviso de la API. **Mi cuenta** abre una ventana con el número de cliente y los datos del perfil.
+El cliente cambia entre las vistas **Pedir**, **Recompensas**, **Mis puntos** y **Mis canjes**. El pedido anticipa subtotal, descuento y total estimado y permite desplegar la dirección de la sucursal elegida. El comprobante de compra simulada ofrece un acceso al saldo y se puede imprimir o guardar como PDF desde el navegador. El catálogo indica cuántos puntos faltan. Al solicitar una recompensa se abre **Mis canjes**, junto a **Mis puntos** en la navegación. Allí se listan las solicitudes propias por fecha, recompensa y estado. La lista y el detalle se actualizan cuando llega el aviso de la API. **Mi cuenta** abre una ventana con el número de cliente y los datos del perfil.
 
 ## 3. Matriz rol × ruta
 
@@ -90,6 +91,7 @@ Rutas disponibles en este corte local. El servidor aplica los permisos en cada p
 | `POST /canjes` | Cliente | Solicitar una recompensa. |
 | `GET /canjes/{id}` | Cliente dueño y administrador | Consultar un canje por número. |
 | `GET /mis-canjes` | Cliente autenticado | Listar sus canjes recientes para elegir uno y ver el detalle. |
+| `GET /compras/cupon-bienvenida` | Cliente autenticado | Consultar si su cupón está disponible, pendiente o usado. |
 | `GET /canjes` | Administrador | Listar y filtrar canjes. |
 | `PATCH /canjes/{id}/estado` | Administrador | Confirmar o cancelar canje. |
 | `GET /ws` | Cliente y administrador con sesión | Avisos de pagos y canjes. |

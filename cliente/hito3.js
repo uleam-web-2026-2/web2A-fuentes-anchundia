@@ -244,7 +244,10 @@ async function cargarPerfilCliente(cuenta) {
   try {
     const perfil = await pedir(`/clientes/${cuenta.clienteId}`, { cuenta });
     if (perfil.nombre) {
-      $("#datos-cliente").replaceChildren(nodo("strong", perfil.nombre), nodo("p", perfil.correo, "ayuda"));
+      const datos = nodo("dl", "", "perfil-cliente");
+      datos.append(nodo("dt", "Nombre"), nodo("dd", perfil.nombre));
+      if (perfil.correo) datos.append(nodo("dt", "Correo electrónico"), nodo("dd", perfil.correo));
+      $("#datos-cliente").replaceChildren(datos);
     } else {
       estadoLista("#datos-cliente", "Aún no hay datos para mostrar en tu cuenta.");
     }
