@@ -34,7 +34,7 @@
       <div class="portada-contenido">
         <p class="sobrelinea">Café y recompensas</p>
         <h1 id="titulo-portada">Un café, un pastel y puntos para volver</h1>
-        <p>Gana puntos con cada compra aprobada y canjéalos por recompensas de LealCafé.</p>
+        <p>Compra café con pago simulado, acumula puntos y canjéalos por recompensas de LealCafé.</p>
         <div class="portada-acciones">
           <button class="boton boton-claro" type="button" id="empezar-compra">Pedir mi combo</button>
           <span class="precio-portada">USD 5,00</span>
@@ -90,9 +90,14 @@
       </div>
       <div class="columnas">
         <article class="tarjeta" id="compra" aria-labelledby="titulo-compra">
-          <p class="sobrelinea">Tu pedido</p>
-          <h2 id="titulo-compra" tabindex="-1">Café con pastel</h2>
-          <p class="precio">USD 5,00</p>
+          <div class="producto-compra">
+            <div>
+              <p class="sobrelinea">Tu pedido</p>
+              <h2 id="titulo-compra" tabindex="-1">Café con pastel</h2>
+              <p class="precio">USD 5,00</p>
+            </div>
+            <img src="assets/lealcafe.jpg" alt="Taza de café con leche junto a una porción de pastel" width="1200" height="800" loading="lazy">
+          </div>
           <form id="form-compra" class="formulario">
             <fieldset id="campos-compra" class="formulario">
               <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>

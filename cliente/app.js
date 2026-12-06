@@ -287,19 +287,59 @@ function pintarPago(pago) {
   const titulo = nodo("strong", estadoPago[pago.estado], `estado-${pago.estado}`);
   titulo.dataset.estado = pago.estado;
   const referencia = nodo("p", `Referencia: ${pago.pago_id}`, "ayuda referencia");
+  const panel = $("#pago-actual");
+  if (pago.estado === "pagada") {
+    panel.replaceChildren(titulo, referencia, crearComprobante(pago));
+    return;
+  }
   const textos = {
     pendiente: "Estamos esperando el resultado del pago.",
-    pagada: `${formatoUSD.format(pago.monto_pagado_centavos / 100)} · Compra #${pago.compra_id}`,
     rechazada: pago.motivo_codigo === "cupon_invalido" ? "El cupón ingresado no es válido." : "El medio de prueba fue rechazado.",
   };
-  $("#pago-actual").replaceChildren(titulo, nodo("p", textos[pago.estado]), referencia);
+  panel.replaceChildren(titulo, nodo("p", textos[pago.estado]), referencia);
+}
+
+function crearComprobante(pago) {
+  const campos = [
+    ["Compra", `#${pago.compra_id}`],
+    ["Producto", $("#titulo-compra").textContent],
+    ["Subtotal", formatoUSD.format(pago.monto_centavos / 100)],
+    ["Descuento", formatoUSD.format((pago.monto_centavos - pago.monto_pagado_centavos) / 100)],
+    ["Total pagado", formatoUSD.format(pago.monto_pagado_centavos / 100)],
+  ];
+  const comprobante = nodo("section", "", "comprobante");
+  const titulo = nodo("h3", "Comprobante de compra simulada");
+  const detalle = nodo("dl");
+  for (const [nombre, valor] of campos) {
+    detalle.append(nodo("dt", nombre), nodo("dd", valor));
+  }
+  const descargar = nodo("button", "Descargar comprobante", "boton boton-borde");
+  descargar.type = "button";
+  descargar.addEventListener("click", () => {
+    const lineas = [
+      `LealCafé · ${titulo.textContent}`,
+      `Referencia: ${pago.pago_id}`,
+      ...campos.map(([nombre, valor]) => `${nombre}: ${valor}`),
+    ];
+    const url = URL.createObjectURL(new Blob([lineas.join("\n")], { type: "text/plain;charset=utf-8" }));
+    const enlace = nodo("a");
+    enlace.href = url;
+    enlace.download = `lealcafe-compra-${pago.compra_id}.txt`;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  comprobante.append(titulo, detalle, descargar);
+  return comprobante;
 }
 
 function programarConsultaPago(cuenta) {
   clearTimeout(cuenta.reconsultaPago);
-  if (sesion === cuenta && cuenta.pago?.estado === "pendiente") {
-    cuenta.reconsultaPago = setTimeout(() => consultarPago(cuenta), 4000);
-  }
+  if (sesion !== cuenta || cuenta.pago?.estado !== "pendiente") return;
+  const consultaRapida = cuenta.consultasRapidasPago > 0;
+  cuenta.reconsultaPago = setTimeout(() => {
+    if (consultaRapida) cuenta.consultasRapidasPago -= 1;
+    consultarPago(cuenta);
+  }, consultaRapida ? 1000 : 4000);
 }
 
 async function solicitarPago(evento) {
@@ -322,6 +362,7 @@ async function solicitarPago(evento) {
   try {
     cuenta.pago = await pedir("/compras/solicitudes", { metodo: "POST", cuerpo: cuenta.intento, cuenta });
     cuenta.intento = null;
+    cuenta.consultasRapidasPago = 4;
     pintarPago(cuenta.pago);
     mensaje("#compra-mensaje");
     if (cuenta.pago.estado === "pagada") cargarPuntos(cuenta);

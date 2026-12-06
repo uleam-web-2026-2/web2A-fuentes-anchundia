@@ -152,7 +152,7 @@ a { color: var(--oliva); text-underline-offset: .23em; }
 .cuenta-intro > p:last-child { max-width: 32ch; color: var(--suave); }
 
 .tarjeta { min-width: 0; padding: clamp(1rem, 2.5vw, 1.6rem); border: 1px solid var(--linea); border-radius: var(--radio); background: var(--blanco); }
-.tarjeta > h2, .encabezado-tarjeta h2 { margin: 0 0 1rem; font: 650 clamp(1.25rem, 2.3vw, 1.7rem)/1.16 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
+.tarjeta > h2, .encabezado-tarjeta h2, .producto-compra h2 { margin: 0 0 1rem; font: 650 clamp(1.25rem, 2.3vw, 1.7rem)/1.16 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
 .tarjeta > .sobrelinea { margin-bottom: .35rem; }
 
 .formulario { display: grid; gap: .8rem; min-width: 0; }
@@ -177,6 +177,10 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 
 .columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
 .precio { color: var(--oliva); font-size: 1.2rem; margin: -.45rem 0 1rem; font-weight: 700; }
+.producto-compra { display: grid; grid-template-columns: minmax(0, 1fr) clamp(5rem, 20vw, 9rem); align-items: center; gap: .75rem; margin-bottom: 1rem; }
+.producto-compra h2 { margin: .3rem 0; }
+.producto-compra .precio { margin: 0; }
+.producto-compra img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: .65rem; }
 .total { display: flex; justify-content: space-between; border-top: 1px solid var(--linea); margin: .1rem 0; padding-top: .65rem; gap: .65rem; }
 
 .pago-estado, .contenido-lista { margin-block: 1rem; overflow-wrap: anywhere; }
@@ -185,6 +189,10 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 .pago-estado p, .elemento p { margin: 0; }
 .pago-estado p + p, .elemento p + p { margin-top: .25rem; }
 .pago-estado .referencia { font-size: .86rem; }
+.comprobante { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--linea); }
+.comprobante h3 { margin: 0; font-size: 1rem; }
+.comprobante dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; margin: .5rem 0 .75rem; }
+.comprobante dd { margin: 0; text-align: end; }
 
 .mensaje { border-radius: .6rem; padding: .55rem .7rem; margin: .65rem 0; background: var(--verde-claro); color: var(--correcto); }
 .mensaje.error { color: var(--error); background: #f9e8e4; }
