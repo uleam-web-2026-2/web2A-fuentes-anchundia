@@ -1,6 +1,6 @@
 # Despliegue de LealCafé
 
-La API, Pagos y el cliente están publicados en Render desde la rama `despliegue`. Las comprobaciones realizadas y lo pendiente se registran en la sección 5. Referencia: guía de despliegue del docente, guía 1 paso 3.5 y guía 3 paso 2.3.
+La API, Pagos y el cliente tienen direcciones públicas en Render. El equipo mostró la configuración de publicación en `main`; se reúne el trabajo de la entrega en `hito3` y se integra en `main`. La rama `despliegue` conserva los cortes anteriores. Las comprobaciones realizadas y lo pendiente se registran en la sección 5. Referencia: guía de despliegue del docente, guía 1 paso 3.5 y guía 3 paso 2.3.
 
 ## 1. Preparar el código
 
@@ -118,7 +118,7 @@ Pagos puede dormirse en el plan gratuito según la guía: abrir /salud antes de 
 - [Cliente](https://lealcafe-web.onrender.com) y [contrato](https://lealcafe-web.onrender.com/docs/api.html).
 - MCP [`/mcp`](https://lealcafe-api.onrender.com/mcp), con la [salud de la API](https://lealcafe-api.onrender.com/salud) según la guía 3.
 - Neon, AWS `us-east-1`, bases `neondb` y `lealcafe_pagos`.
-- Render sigue vinculado a `despliegue`. El paso a la rama principal queda pendiente de la revisión final.
+- Flujo actual acordado: `hito3` para reunir la entrega y `main` para publicarla mediante Render. Verificar la revisión Live de cada servicio tras el push; no se cambian variables ni se fusiona `cambio-del-cliente`.
 
 ### D1 · Dónde y por qué
 

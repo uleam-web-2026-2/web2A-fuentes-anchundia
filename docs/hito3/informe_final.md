@@ -33,12 +33,12 @@ El [corte anterior del dominio LealCafé](red_social/cloudflare-reporte-corte.pd
 
 ## Lo que falta para entregar al ingeniero
 
-1. Integrar la entrega en `main`, apuntar Render a esa rama y comprobar GitHub Actions y el despliegue del commit final.
+1. Reunir la entrega en `hito3` e integrarla en `main`, la rama de Render indicada por el equipo. Comprobar GitHub Actions y la publicación de la revisión final. Mantener separado el PR del cambio.
 2. Confirmar las pantallas publicadas de ambos roles y preparar las cuentas de demostración para el verificador.
 3. Configurar las claves de Gemini y Groq en Render y probar ambos proveedores, el manejo de fallos y la cuota. Demostrar una acción MCP desde un asistente en lenguaje natural con aviso visible.
 4. Las [cinco respuestas SUS](pruebas/sus.md) promedian 64/100. Los [resultados](pruebas/resultados.md) documentan que las cinco personas eran ajenas al curso. El equipo no dispone de los tiempos ni de un registro del consentimiento de esas sesiones. Las tres mejoras, su commit y sus capturas se detallan en el [registro de problemas](pruebas/problemas.md).
 5. En la [medición de la campaña de Facebook](red_social/evidencias.md) quedan por confirmar la hora exacta de la publicación, los clics en el enlace actualizados, el filtro de LealCafé y sus referentes en Cloudflare y una consulta nueva de la base, todos con el mismo intervalo hasta el cierre.
-6. Cuando se publique el pedido real anunciado para el 6 de diciembre a las 08:00, escribir y subir primero la predicción; después implementar en cambio-del-cliente y abrir el PR requerido para el 7 a las 23:59. No se adelantó un pedido todavía desconocido.
+6. El pedido del cambio ya tiene predicción, implementación y [PR #1 abierto](https://github.com/uleam-web-2026-2/web2A-fuentes-anchundia/pull/1) desde `cambio-del-cliente`. Mantenerlo abierto, revisar la regla de pruebas preexistentes y ensayar los criterios en vivo antes del cierre del 7 a las 23:59.
 
 ## Para correr y defender
 
