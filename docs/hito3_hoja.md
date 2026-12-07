@@ -48,6 +48,8 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 | `/#titulo-venta` · venta de mostrador (administrador) | `GET /sucursales`, `POST /compras` | Registrando venta… | Formulario en blanco, con número de factura automático | No pudimos confirmar la venta. Reintenta con los mismos datos. |
 | `/#titulo-puntos-admin` · perfil y puntos (administrador) | `GET /clientes/{id}`, `GET /clientes/{id}/puntos` | Cargando perfil… / Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar el perfil. Inténtalo de nuevo. / No pudimos cargar los puntos. Inténtalo de nuevo. |
 
+La [atención presencial](hito3/atencion-presencial.md) permite registrar nombre y teléfono opcional desde administración, acreditar puntos mediante una venta y entregar una recompensa sin cuenta web del cliente. Las rutas nuevas son `POST /clientes/presenciales` y `POST /clientes/{id}/canjes/mostrador`, solo para administración. El registro y el canje conservan una referencia para los reintentos. La publicación requiere aplicar `002_mostrador.sql` en la base API y comprobar la revisión Live; las pruebas locales no certifican ese despliegue.
+
 Los formularios muestran el mensaje de la API cuando una validación específica impide completar la acción. La página `/privacidad.html` es estática.
 
 En la comprobación local con PostgreSQL se creó una cuenta de prueba desde el navegador, se verificaron ambos roles y se comprobó el aviso de pago con el trabajador detenido y reiniciado. El cupón dejó el cobro en USD 4,50 y acreditó cuatro puntos. El rechazo mantuvo el saldo. También se registró una venta de mostrador y se confirmó un canje, con aviso y saldo actualizado en la pantalla del cliente.

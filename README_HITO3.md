@@ -4,6 +4,7 @@ Este documento complementa el README recibido y conserva el avance del compañer
 
 ## Qué añade esta entrega de código
 
+- [Atención presencial](docs/hito3/atencion-presencial.md): registro sin cuenta web, puntos por ventas y canje administrativo con reintentos sin doble descuento.
 - Dos reportes administrativos GraphQL con datos de PostgreSQL, sesión/rol y límites de profundidad/complejidad.
 - Asistente de recompensas con interfaz Modelo, adaptadores Gemini y Groq, validación contra el catálogo, timeout y cuota por cuenta.
 - MCP oficial v1.8.0 en /mcp de la misma API: cinco herramientas y dos operaciones de escritura con permisos del negocio.

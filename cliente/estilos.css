@@ -444,3 +444,7 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 @media (forced-colors: active) {
   .boton { border-color: ButtonText; }
 }
+
+.admin-canje-mostrador { margin-block: 1rem; }
+.admin-canje-mostrador summary { cursor: pointer; font-weight: 700; color: var(--oliva-oscuro); }
+.admin-canje-mostrador .formulario fieldset { margin: 0; }

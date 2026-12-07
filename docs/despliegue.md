@@ -53,6 +53,10 @@ go run . migrar
 
 Conceder SELECT e INSERT en cobros a lealcaf_pagos, más USAGE en public y CONNECT en su base. En ejecución, PAGOS_DATABASE_URL usa lealcaf_pagos, no el dueño. COLA_DATABASE_URL apunta a la base de la API con lealcaf_cola; ese rol no puede consultar clientes, compras, canjes ni solicitudes_pago.
 
+### Actualización de atención presencial
+
+Antes de publicar esta ampliación desde `main`, aplicar con el propietario y variables privadas `Trabajo_autonomo_Lealcaf_hito2/db/hito3/002_mostrador.sql`, exclusivamente en la base API. Añade la tabla de referencias para reintentos sin modificar los canjes anteriores. También la incluyen la migración GORM y `db/hito3/aplicar.sql`. Los [pasos de atención presencial](hito3/atencion-presencial.md) describen el flujo y la verificación. Publicar después API y cliente, y comprobar la revisión Live de ambos; un push no certifica su publicación.
+
 ## 3. Render: servicios web
 
 Solicitar acceso a la organización del repositorio siguiendo la guía si Render no lo muestra. Usar la instancia Free indicada por el docente, confirmar las condiciones actuales antes de crear recursos y no introducir una tarjeta si la plataforma la exige; en ese caso seguir la ruta de respaldo de la guía.

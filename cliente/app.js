@@ -195,6 +195,7 @@ function abrirSesion(datos) {
   cuenta.consultaSucursales = cargarSucursales(cuenta);
   conectarAvisos(cuenta);
   if (cuenta.rol === "administrador") {
+    cuenta.canjesMostradorPendientes = new Map();
     cuenta.catalogoAdmin = pedir("/recompensas", { cuenta })
       .then(({ recompensas }) => new Map(recompensas.map(({ id, nombre }) => [id, nombre])))
       .catch(() => new Map());
@@ -232,6 +233,13 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   cuponPorAplicar = "";
   for (const formulario of formulariosPanel) formulario.reset();
   for (const id of ["#compra-mensaje", "#canje-mensaje", "#admin-canje-mensaje", "#venta-mensaje"]) mensaje(id);
+  cerrarCanjeMostrador();
+  mensaje("#registro-presencial-mensaje");
+  $("#campos-cliente-presencial").disabled = false;
+  $("#registrar-cliente-presencial").disabled = false;
+  $("#registrar-cliente-presencial").textContent = "Registrar cliente presencial";
+  $("#form-puntos-admin button").disabled = false;
+  $("#form-puntos-admin input").disabled = false;
   for (const id of ["#movimientos", "#recompensas", "#mis-canjes", "#canje-propio", "#admin-pagos", "#admin-canjes", "#perfil-admin", "#sucursal-admin"]) $(id).replaceChildren();
   $("#opciones-producto").replaceChildren();
   $("#filtro-canjes").value = "solicitado";
@@ -666,6 +674,7 @@ async function cargarPuntos(cuenta, clienteId = cuenta.clienteId, selector = "#m
       cuenta.saldoPuntos = datos.saldo;
       ajustarCanjesAlSaldo(cuenta);
     }
+    return datos;
   } catch (error) {
     if (sesion === cuenta && cuenta.consultaPuntos === consulta) {
       estadoLista(selector, detalleError(error, "No pudimos cargar los puntos. Inténtalo de nuevo."), true);
@@ -778,12 +787,18 @@ function mostrarCanjesCliente(cuenta) {
     return;
   }
   const estado = $("#filtro-mis-canjes").value;
+  const consultado = cuenta.misCanjes.get(cuenta.canjeConsultado);
+  if (estado && consultado && consultado.estado !== estado) {
+    cuenta.canjeConsultado = null;
+    cuenta.consultaCanje = null;
+    $("#canje-propio").hidden = true;
+  }
   const visibles = estado ? canjes.filter((canje) => canje.estado === estado) : canjes;
   if (!visibles.length) {
     estadoLista("#mis-canjes", "No tienes canjes con este estado.");
     return;
   }
-  $("#canje-propio").hidden = false;
+  $("#canje-propio").hidden = !cuenta.canjeConsultado;
   $("#mis-canjes").replaceChildren(lista(visibles.map((canje) => {
     const identificador = `Canje #${canje.id}`;
     const item = fila(canje.recompensa_nombre || identificador,
@@ -948,18 +963,150 @@ async function consultarClienteAdmin(evento) {
   const formulario = evento.currentTarget;
   const boton = formulario.querySelector("button");
   const id = Number(formulario.elements.cliente_id.value);
-  if (boton.disabled) return;
+  if (boton.disabled || cuenta.entregandoCanje) return;
   boton.disabled = true;
+  formulario.elements.cliente_id.disabled = true;
+  $("#registrar-cliente-presencial").disabled = true;
+  cuenta.perfilMostrador = null;
+  cerrarCanjeMostrador();
   estadoLista("#perfil-admin", "Cargando perfil…");
   const puntos = cargarPuntos(cuenta, id, "#puntos-admin");
   try {
     const perfil = await pedir(`/clientes/${id}`, { cuenta });
-    $("#perfil-admin").replaceChildren(nodo("strong", perfil.nombre), nodo("p", `Cliente #${id} · ${perfil.correo}`, "ayuda"));
+    if (sesion !== cuenta) return;
+    $("#perfil-admin").replaceChildren(nodo("strong", perfil.nombre), nodo("p", `Cliente #${id} · ${perfil.correo || "Atención presencial"}${perfil.telefono ? " · " + perfil.telefono : ""}`, "ayuda"));
+    const datos = await puntos;
+    if (sesion === cuenta && ((perfil.activo && datos) || cuenta.canjesMostradorPendientes.has(id))) {
+      cuenta.perfilMostrador = { id, nombre: perfil.nombre, saldo: datos?.saldo, recompensas: new Map() };
+      $("#canje-mostrador").hidden = false;
+    }
   } catch (error) {
     if (sesion === cuenta) estadoLista("#perfil-admin", detalleError(error, "No pudimos cargar el perfil. Inténtalo de nuevo."), true);
   } finally {
     await puntos;
-    if (sesion === cuenta) boton.disabled = false;
+    if (sesion === cuenta) {
+      boton.disabled = false;
+      formulario.elements.cliente_id.disabled = false;
+      $("#registrar-cliente-presencial").disabled = Boolean(cuenta.registrandoPresencial || cuenta.entregandoCanje);
+    }
+  }
+}
+
+function cerrarCanjeMostrador() {
+  const entrada = $("#canje-mostrador");
+  entrada.open = false;
+  entrada.hidden = true;
+  $("#form-canje-mostrador").elements.recompensa_id.replaceChildren();
+  $("#resumen-canje-mostrador").textContent = "";
+  mensaje("#mensaje-canje-mostrador");
+}
+
+async function cargarCatalogoMostrador(cuenta) {
+  const perfil = cuenta?.perfilMostrador;
+  if (!perfil || perfil.cargandoRecompensas) return;
+  const selector = $("#form-canje-mostrador").elements.recompensa_id;
+  perfil.cargandoRecompensas = true;
+  selector.replaceChildren(new Option("Cargando recompensas…", ""));
+  mostrarResumenMostrador(cuenta);
+  try {
+    const { recompensas } = await pedir("/recompensas", { cuenta });
+    if (sesion !== cuenta || cuenta.perfilMostrador !== perfil) return;
+    perfil.recompensas = new Map(recompensas.filter(({ activa }) => activa).map((recompensa) => [recompensa.id, recompensa]));
+    const texto = perfil.recompensas.size ? "Elige una recompensa" : "No hay recompensas disponibles";
+    selector.replaceChildren(new Option(texto, ""), ...Array.from(perfil.recompensas.values(), (r) => {
+      const faltantes = r.puntos_necesarios - perfil.saldo;
+      const detalle = faltantes > 0 ? ` · Faltan ${formatoEntero.format(faltantes)}` : "";
+      const opcion = new Option(`${r.nombre} · ${formatoEntero.format(r.puntos_necesarios)} puntos${detalle}`, r.id);
+      opcion.disabled = faltantes > 0;
+      return opcion;
+    }));
+  } catch {
+    if (sesion === cuenta && cuenta.perfilMostrador === perfil) {
+      selector.replaceChildren(new Option("Cierra y vuelve a abrir para cargar las recompensas", ""));
+    }
+  } finally {
+    perfil.cargandoRecompensas = false;
+    if (sesion === cuenta && cuenta.perfilMostrador === perfil) mostrarResumenMostrador(cuenta);
+  }
+}
+
+function mostrarResumenMostrador(cuenta) {
+  const perfil = cuenta?.perfilMostrador;
+  if (!perfil) return;
+  const formulario = $("#form-canje-mostrador");
+  const resumen = $("#resumen-canje-mostrador");
+  const boton = $("#confirmar-canje-mostrador");
+  const pendiente = cuenta.canjesMostradorPendientes.get(perfil.id);
+  const recompensa = perfil.recompensas.get(Number(formulario.elements.recompensa_id.value));
+  const sucursal = Number(formulario.elements.sucursal_id.value);
+  const disponible = Number.isInteger(perfil.saldo) && recompensa && recompensa.puntos_necesarios <= perfil.saldo;
+  $("#campos-canje-mostrador").disabled = cuenta.entregandoCanje || Boolean(pendiente);
+  boton.disabled = Boolean(cuenta.entregandoCanje) || (!pendiente && (perfil.cargandoRecompensas || !disponible || !sucursal));
+  boton.textContent = cuenta.entregandoCanje ? "Confirmando…" : pendiente ? "Reintentar el mismo canje" : "Confirmar canje";
+  if (pendiente) {
+    resumen.textContent = `${pendiente.recompensa} · ${pendiente.sucursal} · ${formatoEntero.format(pendiente.cuerpo.puntos_esperados)} puntos`;
+  } else if (disponible) {
+    resumen.textContent = `${perfil.nombre} usará ${formatoEntero.format(recompensa.puntos_necesarios)} puntos. Le quedarán ${formatoEntero.format(perfil.saldo - recompensa.puntos_necesarios)}.`;
+  } else {
+    resumen.textContent = Number.isInteger(perfil.saldo)
+      ? `Saldo disponible de ${perfil.nombre}: ${formatoEntero.format(perfil.saldo)} puntos.`
+      : "Vuelve a consultar el perfil para ver el saldo actualizado.";
+  }
+}
+
+async function confirmarCanjeMostrador(evento) {
+  evento.preventDefault();
+  const cuenta = sesion;
+  const perfil = cuenta?.perfilMostrador;
+  if (!perfil || $("#confirmar-canje-mostrador").disabled) return;
+  const formulario = evento.currentTarget;
+  const pendiente = cuenta.canjesMostradorPendientes.get(perfil.id);
+  let intento = pendiente;
+  if (!intento) {
+    const recompensa = perfil.recompensas.get(Number(formulario.elements.recompensa_id.value));
+    const sucursalID = Number(formulario.elements.sucursal_id.value);
+    if (!recompensa || !sucursalID || recompensa.puntos_necesarios > perfil.saldo) return;
+    intento = {
+      recompensa: recompensa.nombre,
+      sucursal: cuenta.sucursales.get(sucursalID),
+      cuerpo: { solicitud_id: crypto.randomUUID(), recompensa_id: recompensa.id, sucursal_id: sucursalID,
+        puntos_esperados: recompensa.puntos_necesarios },
+    };
+  }
+  cuenta.canjesMostradorPendientes.set(perfil.id, intento);
+  cuenta.entregandoCanje = true;
+  $("#form-puntos-admin button").disabled = true;
+  $("#form-puntos-admin input").disabled = true;
+  $("#registrar-cliente-presencial").disabled = true;
+  mostrarResumenMostrador(cuenta);
+  mensaje("#mensaje-canje-mostrador");
+  try {
+    const signal = AbortSignal.any([cuenta.controlador.signal, AbortSignal.timeout(12_000)]);
+    const canje = await pedir(`/clientes/${perfil.id}/canjes/mostrador`, { metodo: "POST", cuenta, cuerpo: intento.cuerpo, signal });
+    cuenta.canjesMostradorPendientes.delete(perfil.id);
+    $("#canje-mostrador").open = false;
+    formulario.reset();
+    mensaje("#mensaje-canje-mostrador", `Canje #${canje.id} confirmado. Se descontaron ${formatoEntero.format(canje.puntos_utilizados)} puntos.`);
+    cargarCanjesAdmin(cuenta);
+  } catch (error) {
+    if (sesion !== cuenta) return;
+    if (error.estatus >= 400 && error.estatus < 500) cuenta.canjesMostradorPendientes.delete(perfil.id);
+    mensaje("#mensaje-canje-mostrador", detalleError(error, "No pudimos comprobar si el canje se confirmó. Reintenta el mismo canje."), true);
+  } finally {
+    if (sesion === cuenta) {
+      if (!cuenta.canjesMostradorPendientes.has(perfil.id)) {
+        const actualizado = await cargarPuntos(cuenta, perfil.id, "#puntos-admin");
+        perfil.saldo = actualizado?.saldo;
+        if ($("#canje-mostrador").open && sesion === cuenta) await cargarCatalogoMostrador(cuenta);
+      }
+      if (sesion === cuenta) {
+        cuenta.entregandoCanje = false;
+        $("#registrar-cliente-presencial").disabled = Boolean(cuenta.registrandoPresencial);
+        $("#form-puntos-admin button").disabled = false;
+        $("#form-puntos-admin input").disabled = false;
+        mostrarResumenMostrador(cuenta);
+      }
+    }
   }
 }
 
@@ -1011,6 +1158,14 @@ async function registrarVenta(evento) {
     cuenta.ventaPendiente = null;
     formulario.reset();
     mensaje("#venta-mensaje", `Venta #${resultado.compra.id} registrada. Factura ${resultado.compra.numero_factura}. Se acreditaron ${resultado.puntos_generados} puntos.`);
+    const perfil = cuenta.perfilMostrador;
+    if (perfil?.id === venta.cliente_id) {
+      const actualizado = await cargarPuntos(cuenta, perfil.id, "#puntos-admin");
+      if (sesion === cuenta && cuenta.perfilMostrador === perfil) {
+        perfil.saldo = actualizado?.saldo;
+        if ($("#canje-mostrador").open) await cargarCatalogoMostrador(cuenta);
+      }
+    }
   } catch (error) {
     if (sesion !== cuenta) return;
     if (error.estatus === 409) {
@@ -1086,3 +1241,51 @@ $("#filtro-canjes").addEventListener("change", () => cargarCanjesAdmin(sesion));
 $("#form-venta").addEventListener("submit", registrarVenta);
 $("#form-puntos-admin").addEventListener("submit", consultarClienteAdmin);
 $("#form-sucursal-admin").addEventListener("submit", consultarSucursalAdmin);
+
+$("#canje-mostrador").addEventListener("toggle", ({ currentTarget }) => {
+  if (currentTarget.open) cargarCatalogoMostrador(sesion);
+});
+$("#form-canje-mostrador").addEventListener("change", () => mostrarResumenMostrador(sesion));
+$("#form-canje-mostrador").addEventListener("submit", confirmarCanjeMostrador);
+
+async function registrarClientePresencial(evento) {
+  evento.preventDefault();
+  const cuenta = sesion;
+  if (!cuenta || cuenta.rol !== "administrador" || cuenta.registrandoPresencial || cuenta.entregandoCanje || $("#form-puntos-admin button").disabled) return;
+  const formulario = evento.currentTarget;
+  let creado = false;
+  cuenta.registroPresencialPendiente ||= { solicitud_id: crypto.randomUUID(),
+    nombre: formulario.elements.nombre.value.trim(), telefono: formulario.elements.telefono.value.trim() };
+  cuenta.registrandoPresencial = true;
+  $("#form-puntos-admin button").disabled = true;
+  $("#form-puntos-admin input").disabled = true;
+  $("#campos-cliente-presencial").disabled = true;
+  $("#registrar-cliente-presencial").disabled = true;
+  mensaje("#registro-presencial-mensaje", "Registrando cliente…");
+  try {
+    const datos = await pedir("/clientes/presenciales", { metodo: "POST", cuenta,
+      cuerpo: cuenta.registroPresencialPendiente,
+      signal: AbortSignal.any([cuenta.controlador.signal, AbortSignal.timeout(12_000)]) });
+    cuenta.registroPresencialPendiente = null;
+    formulario.reset();
+    $("#form-venta").elements.cliente_id.value = datos.cliente_id;
+    $("#form-puntos-admin").elements.cliente_id.value = datos.cliente_id;
+    mensaje("#registro-presencial-mensaje", `Cliente registrado. Su número es ${datos.cliente_id}. Guárdalo para próximas visitas. Ya puedes registrar su venta en «Mostrador».`);
+    creado = true;
+  } catch (error) {
+    if (sesion !== cuenta) return;
+    if (error.estatus >= 400 && error.estatus < 500) cuenta.registroPresencialPendiente = null;
+    mensaje("#registro-presencial-mensaje", detalleError(error, "No pudimos comprobar el registro. Reintenta para recuperar el mismo número de cliente."), true);
+  } finally {
+    if (sesion === cuenta) {
+      cuenta.registrandoPresencial = false;
+      $("#form-puntos-admin button").disabled = false;
+      $("#form-puntos-admin input").disabled = false;
+      $("#campos-cliente-presencial").disabled = Boolean(cuenta.registroPresencialPendiente);
+      $("#registrar-cliente-presencial").disabled = false;
+      $("#registrar-cliente-presencial").textContent = cuenta.registroPresencialPendiente ? "Reintentar el mismo registro" : "Registrar cliente presencial";
+      if (creado) $("#form-puntos-admin").requestSubmit();
+    }
+  }
+}
+$("#form-cliente-presencial").addEventListener("submit", registrarClientePresencial);

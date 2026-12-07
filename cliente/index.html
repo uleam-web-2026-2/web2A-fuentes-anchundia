@@ -164,7 +164,7 @@
             <button class="boton boton-borde" id="actualizar-mis-canjes" type="button">Actualizar</button>
           </div>
           <label class="filtro-mis-canjes">Estado del canje
-            <select id="filtro-mis-canjes">
+            <select id="filtro-mis-canjes" aria-controls="mis-canjes">
               <option value="">Todos</option>
               <option value="solicitado">Solicitados</option>
               <option value="confirmado">Confirmados</option>
@@ -253,7 +253,7 @@
           <p class="ayuda admin-intro">Registra una venta del local para acreditar puntos al cliente.</p>
           <form id="form-venta" class="formulario">
             <label>Número de cliente <input name="cliente_id" type="number" step="1" min="1" aria-describedby="ayuda-cliente-venta" required></label>
-            <p class="ayuda" id="ayuda-cliente-venta">El cliente puede verlo en «Mi cuenta».</p>
+            <p class="ayuda" id="ayuda-cliente-venta">Usa el número de «Mi cuenta» o el entregado al registrarlo en «Clientes».</p>
             <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
             <label>Total en USD <input name="total" type="number" step="0.01" min="0.01" required></label>
             <p class="ayuda">El número de factura se genera al registrar la venta.</p>
@@ -263,12 +263,37 @@
           <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
         </article>
         <article class="tarjeta admin-formulario" aria-labelledby="titulo-puntos-admin" data-contenido-admin="clientes" tabindex="-1" hidden>
-          <h2 id="titulo-puntos-admin">Consultar cliente</h2>
+          <h2 id="titulo-puntos-admin">Clientes y recompensas</h2>
+          <details class="admin-sucursal">
+            <summary>Registrar cliente presencial</summary>
+            <p class="ayuda">Para personas que no usan la web. No requiere correo ni contraseña. Entrega al cliente su número para próximas visitas; consulta primero si ya tiene uno.</p>
+            <form id="form-cliente-presencial" class="formulario">
+              <fieldset id="campos-cliente-presencial" class="formulario">
+                <label>Nombre <input name="nombre" maxlength="100" autocomplete="name" required></label>
+                <label>Teléfono (opcional) <input name="telefono" type="tel" maxlength="25" autocomplete="tel"></label>
+              </fieldset>
+              <button id="registrar-cliente-presencial" class="boton boton-oscuro" type="submit">Registrar cliente presencial</button>
+            </form>
+            <p id="registro-presencial-mensaje" class="mensaje" role="status" hidden></p>
+          </details>
           <form id="form-puntos-admin" class="formulario">
             <label>Número de cliente <input name="cliente_id" type="number" step="1" min="1" required></label>
             <button class="boton boton-oscuro" type="submit">Ver perfil y puntos</button>
           </form>
           <div id="perfil-admin" class="contenido-lista" role="status"></div>
+          <details id="canje-mostrador" class="admin-canje-mostrador" hidden>
+            <summary>Canjear en mostrador</summary>
+            <form id="form-canje-mostrador" class="formulario">
+              <fieldset id="campos-canje-mostrador" class="formulario">
+                <label>Recompensa <select name="recompensa_id" required></select></label>
+                <label>Sucursal <select name="sucursal_id" data-sucursales required></select></label>
+              </fieldset>
+              <p id="resumen-canje-mostrador" class="ayuda" aria-live="polite"></p>
+              <button class="boton boton-oscuro" id="confirmar-canje-mostrador" type="submit" disabled>Confirmar canje</button>
+            </form>
+            <button type="button" data-recargar-sucursales class="boton boton-borde" hidden>Reintentar carga de sucursales</button>
+          </details>
+          <p id="mensaje-canje-mostrador" class="mensaje" role="status" hidden></p>
           <div id="puntos-admin" class="contenido-lista" aria-live="polite">
             <p class="ayuda">Ingresa el número de cliente para ver su saldo.</p>
           </div>
