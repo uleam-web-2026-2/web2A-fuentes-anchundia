@@ -199,7 +199,7 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: .13rem 0 0; flex
 
 #panel-admin { max-width: 52rem; margin-inline: auto; }
 #vistas-admin [id] { scroll-margin-top: 4.5rem; }
-.admin-filtro, .admin-formulario .formulario { margin-block: 1rem; }
+.admin-filtro, .filtro-mis-canjes, .admin-formulario .formulario { margin-block: 1rem; }
 .admin-formulario .formulario { max-width: 28rem; }
 .admin-intro { margin-block: .6rem; }
 #form-venta .ayuda { margin-top: -.55rem; }

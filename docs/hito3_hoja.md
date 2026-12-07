@@ -41,7 +41,7 @@ El registro guarda la etiqueta de origen válida recibida por el enlace. `ref=pr
 | `/#compra` · cupón de bienvenida (cliente) | `GET /compras/cupon-bienvenida` | Consultando tu cupón… | Cupón disponible. | No pudimos consultar tu cupón. Se validará al pagar. |
 | `/#mis-puntos` · mis puntos (cliente) | `GET /clientes/{id}/puntos` | Cargando puntos… | Aún no hay movimientos de puntos. | No pudimos cargar los puntos. Inténtalo de nuevo. |
 | `/#canjear` · catálogo y canje (cliente) | `GET /recompensas`, `POST /canjes` | Cargando recompensas… / Solicitando canje… | Aún no hay recompensas disponibles. | No pudimos cargar las recompensas. Inténtalo de nuevo. / No pudimos solicitar el canje. Inténtalo de nuevo. |
-| `/#seguimiento-canje` · Mis canjes (cliente) | `GET /mis-canjes`, `/ws` | Cargando tus canjes… | Aún no tienes canjes. Cuando solicites una recompensa, aparecerá aquí. | No pudimos cargar tus canjes. Inténtalo de nuevo. |
+| `/#seguimiento-canje` · Mis canjes (cliente) | `GET /mis-canjes`, `/ws` | Cargando tus canjes… | Aún no tienes canjes. Cuando solicites una recompensa, aparecerá aquí. / No tienes canjes con este estado. | No pudimos cargar tus canjes. Inténtalo de nuevo. |
 | `/#seguimiento-canje` · detalle de un canje (cliente) | `GET /canjes/{id}`, `/ws` | Consultando canje… | Selecciona un canje para ver el detalle. | No pudimos consultar el canje. Inténtalo de nuevo. |
 | `/#titulo-admin-pagos` · pagos recientes (administrador) | `GET /compras/solicitudes` | Cargando pagos… | Aún no hay pagos en línea. / No hay pagos para este filtro. | No pudimos cargar los pagos. Inténtalo de nuevo. |
 | `/#titulo-admin-canjes` · canjes (administrador) | `GET /canjes`, `PATCH /canjes/{id}/estado`, `GET /recompensas`, `/ws` | Cargando canjes… / Actualizando canje… | No hay canjes para este filtro. | No pudimos cargar los canjes. Inténtalo de nuevo. / No pudimos actualizar el canje. Inténtalo de nuevo. |
@@ -74,6 +74,8 @@ Los componentes nuevos reutilizan las clases CSS existentes. La sesión continú
 El cliente cambia entre las vistas **Pedir**, **Recompensas**, **Mis puntos** y **Mis canjes**. El pedido anticipa subtotal, descuento y total estimado y permite desplegar la dirección de la sucursal elegida. El comprobante de compra simulada ofrece un acceso al saldo y se puede imprimir o guardar como PDF desde el navegador. El catálogo indica cuántos puntos faltan. Al solicitar una recompensa se abre **Mis canjes**, junto a **Mis puntos** en la navegación. Allí se listan las solicitudes propias por fecha, recompensa y estado. La lista y el detalle se actualizan cuando llega el aviso de la API. **Mi cuenta** abre una ventana con el número de cliente y los datos del perfil.
 
 ## 3. Matriz rol × ruta
+
+En **Mis canjes**, el selector «Estado del canje» filtra la lista cargada entre todos, solicitados, confirmados y cancelados, sin enviar una nueva petición. El filtro se conserva al actualizar y al recibir avisos por WebSocket; al cerrar sesión vuelve a «Todos». Durante la carga queda deshabilitado. Los errores de carga conservan su mensaje y permiten reintentar con «Actualizar».
 
 Rutas disponibles en este corte local. El servidor aplica los permisos en cada petición.
 

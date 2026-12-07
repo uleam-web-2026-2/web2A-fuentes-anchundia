@@ -235,6 +235,8 @@ function cerrarSesion(texto = "Sesión cerrada.") {
   for (const id of ["#movimientos", "#recompensas", "#mis-canjes", "#canje-propio", "#admin-pagos", "#admin-canjes", "#perfil-admin", "#sucursal-admin"]) $(id).replaceChildren();
   $("#opciones-producto").replaceChildren();
   $("#filtro-canjes").value = "solicitado";
+  $("#filtro-mis-canjes").value = "";
+  $("#filtro-mis-canjes").disabled = false;
   $("#filtro-pagos-admin").value = "";
   $("#actualizar-pagos-admin").disabled = false;
   $("#actualizar-canjes-admin").disabled = false;
@@ -746,38 +748,56 @@ async function cargarCanjesCliente(cuenta) {
   const consulta = Symbol();
   cuenta.consultaMisCanjes = consulta;
   const actualizar = $("#actualizar-mis-canjes");
+  const filtro = $("#filtro-mis-canjes");
   actualizar.disabled = true;
+  filtro.disabled = true;
+  cuenta.misCanjes = null;
   estadoLista("#mis-canjes", "Cargando tus canjes…");
   try {
     const { canjes } = await pedir("/mis-canjes", { cuenta });
     if (cuenta.consultaMisCanjes !== consulta) return;
     cuenta.misCanjes = new Map(canjes.map((canje) => [canje.id, canje]));
-    if (!canjes.length) {
-      estadoLista("#mis-canjes", "Aún no tienes canjes. Cuando solicites una recompensa, aparecerá aquí.");
-      return;
-    }
-    $("#canje-propio").hidden = false;
-    $("#mis-canjes").replaceChildren(lista(canjes.map((canje) => {
-      const identificador = `Canje #${canje.id}`;
-      const item = fila(canje.recompensa_nombre || identificador,
-        nodo("strong", estadoCanje[canje.estado], `estado-${canje.estado}`));
-      const boton = nodo("button", "Ver detalle", "boton boton-borde");
-      boton.type = "button";
-      boton.setAttribute("aria-label", `Ver detalle de ${identificador}`);
-      boton.addEventListener("click", () => {
-        consultarCanje(cuenta, canje.id);
-        enfocar("#canje-propio");
-      });
-      item.append(nodo("p", `${identificador} · ${textoFecha(canje.fecha)}`, "ayuda"), boton);
-      return item;
-    })));
+    mostrarCanjesCliente(cuenta);
   } catch (error) {
     if (sesion === cuenta && cuenta.consultaMisCanjes === consulta) {
       estadoLista("#mis-canjes", detalleError(error, "No pudimos cargar tus canjes. Inténtalo de nuevo."), true);
     }
   } finally {
-    if (sesion === cuenta && cuenta.consultaMisCanjes === consulta) actualizar.disabled = false;
+    if (sesion === cuenta && cuenta.consultaMisCanjes === consulta) {
+      actualizar.disabled = false;
+      filtro.disabled = false;
+    }
   }
+}
+
+function mostrarCanjesCliente(cuenta) {
+  if (!cuenta || sesion !== cuenta || !cuenta.misCanjes) return;
+  const canjes = [...cuenta.misCanjes.values()];
+  if (!canjes.length) {
+    estadoLista("#mis-canjes", "Aún no tienes canjes. Cuando solicites una recompensa, aparecerá aquí.");
+    return;
+  }
+  const estado = $("#filtro-mis-canjes").value;
+  const visibles = estado ? canjes.filter((canje) => canje.estado === estado) : canjes;
+  if (!visibles.length) {
+    estadoLista("#mis-canjes", "No tienes canjes con este estado.");
+    return;
+  }
+  $("#canje-propio").hidden = false;
+  $("#mis-canjes").replaceChildren(lista(visibles.map((canje) => {
+    const identificador = `Canje #${canje.id}`;
+    const item = fila(canje.recompensa_nombre || identificador,
+      nodo("strong", estadoCanje[canje.estado], `estado-${canje.estado}`));
+    const boton = nodo("button", "Ver detalle", "boton boton-borde");
+    boton.type = "button";
+    boton.setAttribute("aria-label", `Ver detalle de ${identificador}`);
+    boton.addEventListener("click", () => {
+      consultarCanje(cuenta, canje.id);
+      enfocar("#canje-propio");
+    });
+    item.append(nodo("p", `${identificador} · ${textoFecha(canje.fecha)}`, "ayuda"), boton);
+    return item;
+  })));
 }
 
 function mostrarCanje(canje, cuenta) {
@@ -1051,6 +1071,7 @@ $("#recargar-direccion").addEventListener("click", () => consultarSucursalClient
 for (const boton of reintentosSucursal) boton.addEventListener("click", () => cargarSucursales(sesion));
 $("#form-canje").addEventListener("submit", solicitarCanje);
 $("#actualizar-mis-canjes").addEventListener("click", () => cargarCanjesCliente(sesion));
+$("#filtro-mis-canjes").addEventListener("change", () => mostrarCanjesCliente(sesion));
 $("#form-consulta-canje").addEventListener("submit", (evento) => {
   evento.preventDefault();
   consultarCanje(sesion, Number(evento.currentTarget.elements.id.value));

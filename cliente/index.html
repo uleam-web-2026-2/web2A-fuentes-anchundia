@@ -163,6 +163,14 @@
             <h2 id="titulo-canje-propio">Mis canjes</h2>
             <button class="boton boton-borde" id="actualizar-mis-canjes" type="button">Actualizar</button>
           </div>
+          <label class="filtro-mis-canjes">Estado del canje
+            <select id="filtro-mis-canjes">
+              <option value="">Todos</option>
+              <option value="solicitado">Solicitados</option>
+              <option value="confirmado">Confirmados</option>
+              <option value="cancelado">Cancelados</option>
+            </select>
+          </label>
           <div id="mis-canjes" class="contenido-lista" aria-live="polite"></div>
           <div id="canje-propio" class="contenido-lista" aria-live="polite" tabindex="-1" hidden>
             <p class="ayuda">Selecciona un canje para ver el detalle.</p>
