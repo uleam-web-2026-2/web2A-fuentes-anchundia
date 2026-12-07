@@ -14,6 +14,8 @@ func RegistrarREST(r *gin.Engine, servicio *fidelizacion.Servicio, auth *fideliz
 	r.POST("/login", LimitarLogin(), a.Login)
 	r.POST("/registro", a.RegistrarCliente)
 	g := r.Group("", Autenticar(auth))
+	g.POST("/clientes/presenciales", SoloRol(fidelizacion.RolAdministrador), a.RegistrarClientePresencial)
+	g.POST("/clientes/:id/canjes/mostrador", SoloRol(fidelizacion.RolAdministrador), a.CanjearEnMostrador)
 	g.GET("/clientes/:id/puntos", a.ConsultarPuntos)
 	g.GET("/recompensas", a.ListarRecompensas)
 	g.GET("/sucursales", a.ListarSucursales)

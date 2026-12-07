@@ -12,3 +12,6 @@ SELECT NOT EXISTS (SELECT 1 FROM hito3_migraciones WHERE version='001_embudo') A
 -- Restaurar exclusivamente los permisos nuevos es seguro e idempotente.
 GRANT SELECT, INSERT ON eventos_conversion TO lealcaf_api;
 GRANT UPDATE (cliente_id, registro_en, operacion_en, pago_id) ON eventos_conversion TO lealcaf_api;
+
+-- La ampliación de mostrador también restaura sus permisos sin duplicar registros.
+\ir 002_mostrador.sql

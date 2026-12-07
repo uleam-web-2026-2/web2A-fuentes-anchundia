@@ -95,3 +95,13 @@ type MovimientoPuntos struct {
 	Fecha            time.Time  `gorm:"not null" json:"fecha"`
 	FechaVencimiento *time.Time `json:"fecha_vencimiento"`
 }
+
+// Esta tabla adicional no altera las lecturas ni escrituras de los canjes anteriores.
+type ReferenciaCanjeMostrador struct {
+	ClienteID   uint   `gorm:"primaryKey;autoIncrement:false"`
+	SolicitudID string `gorm:"primaryKey;size:36"`
+	CanjeID     uint   `gorm:"not null;uniqueIndex"`
+	Canje       Canje  `gorm:"foreignKey:CanjeID"`
+}
+
+func (ReferenciaCanjeMostrador) TableName() string { return "canjes_mostrador" }

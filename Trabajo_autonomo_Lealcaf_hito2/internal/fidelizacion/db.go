@@ -99,7 +99,7 @@ func migrarDentro(tx *gorm.DB) error {
 		return err
 	}
 	// SucursalID tiene default:1: los registros anteriores se atribuyen al local principal.
-	if err := tx.AutoMigrate(&Cliente{}, &Compra{}, &Recompensa{}, &Canje{}, &MovimientoPuntos{}, &Cuenta{}, &SolicitudPago{}, &MensajeColaPago{}); err != nil {
+	if err := tx.AutoMigrate(&Cliente{}, &Compra{}, &Recompensa{}, &Canje{}, &MovimientoPuntos{}, &Cuenta{}, &ReferenciaCanjeMostrador{}, &SolicitudPago{}, &MensajeColaPago{}); err != nil {
 		return err
 	}
 	return sincronizarSecuencias(tx)
@@ -294,13 +294,13 @@ func sincronizarSecuencias(tx *gorm.DB) error {
 		}
 		// El identificador viene escapado con format('%I.%I', ...) por PostgreSQL.
 		if err := tx.Raw(map[string]string{
-			"Sucursal": "SELECT last_value, is_called FROM sucursals_id_seq",
-			"Cliente": "SELECT last_value, is_called FROM clientes_id_seq",
-			"Compra": "SELECT last_value, is_called FROM compras_id_seq",
-			"Recompensa": "SELECT last_value, is_called FROM recompensas_id_seq",
-			"Canje": "SELECT last_value, is_called FROM canjes_id_seq",
+			"Sucursal":         "SELECT last_value, is_called FROM sucursals_id_seq",
+			"Cliente":          "SELECT last_value, is_called FROM clientes_id_seq",
+			"Compra":           "SELECT last_value, is_called FROM compras_id_seq",
+			"Recompensa":       "SELECT last_value, is_called FROM recompensas_id_seq",
+			"Canje":            "SELECT last_value, is_called FROM canjes_id_seq",
 			"MovimientoPuntos": "SELECT last_value, is_called FROM movimiento_puntos_id_seq",
-			"Cuenta": "SELECT last_value, is_called FROM cuenta_id_seq",
+			"Cuenta":           "SELECT last_value, is_called FROM cuenta_id_seq",
 		}[modelo]).Scan(&estado).Error; err != nil {
 			return err
 		}

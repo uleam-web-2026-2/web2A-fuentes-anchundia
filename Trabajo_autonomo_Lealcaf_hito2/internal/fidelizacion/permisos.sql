@@ -5,7 +5,7 @@ REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM lealcaf_api;
 GRANT SELECT ON sucursals, clientes, recompensas, cuenta TO lealcaf_api;
 GRANT INSERT (cedula, nombre, correo, telefono, fecha_registro, activo, origen_registro, fecha_consentimiento_contacto) ON clientes TO lealcaf_api;
 GRANT INSERT (usuario, password_hash, rol, cliente_id) ON cuenta TO lealcaf_api;
-GRANT SELECT, INSERT ON compras, movimiento_puntos, canjes TO lealcaf_api;
+GRANT SELECT, INSERT ON compras, movimiento_puntos, canjes, canjes_mostrador TO lealcaf_api;
 GRANT UPDATE (estado) ON canjes TO lealcaf_api;
 GRANT SELECT, INSERT ON solicitudes_pago, eventos_pago TO lealcaf_api;
 GRANT UPDATE (estado, monto_pagado_centavos, compra_id, motivo_codigo) ON solicitudes_pago TO lealcaf_api;

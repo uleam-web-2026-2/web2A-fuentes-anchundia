@@ -21,7 +21,11 @@ func RegistrarConsultas(r *gin.Engine, s *fidelizacion.Servicio, auth *fidelizac
 			errorConsulta(c, e)
 			return
 		}
-		c.JSON(200, gin.H{"id": v.ID, "nombre": v.Nombre, "correo": v.Correo, "telefono": v.Telefono, "fecha_registro": v.FechaRegistro, "activo": v.Activo})
+		correo := v.Correo
+		if v.OrigenRegistro == "mostrador" {
+			correo = ""
+		}
+		c.JSON(200, gin.H{"id": v.ID, "nombre": v.Nombre, "correo": correo, "telefono": v.Telefono, "fecha_registro": v.FechaRegistro, "activo": v.Activo})
 	})
 	g.GET("/sucursales/:id", func(c *gin.Context) {
 		id, e := strconv.ParseUint(c.Param("id"), 10, 32)

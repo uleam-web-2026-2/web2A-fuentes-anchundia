@@ -1494,6 +1494,143 @@
           }
         }
       }
+    },
+    "/clientes/presenciales": {
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "operationId": "registrarClientePresencial",
+        "summary": "Registrar cliente presencial sin cuenta web",
+        "description": "Solo administrador. Nombre y teléfono opcional; no solicita correo, contraseña ni cédula. Identificadores internos mantienen compatibilidad con el esquema heredado, no son datos de contacto. El mismo solicitud_id y datos recuperan el registro; una referencia reutilizada con otros datos devuelve 400.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientePresencialSolicitud"
+              },
+              "example": {
+                "solicitud_id": "10000000-0000-4000-8000-000000000001",
+                "nombre": "Ana presencial",
+                "telefono": "0991234567"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Cliente presencial registrado, sin crear una cuenta web. Reintentar con los mismos datos devuelve el mismo número.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "cliente_id"
+                  ],
+                  "properties": {
+                    "cliente_id": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/clientes/{id}/canjes/mostrador": {
+      "post": {
+        "tags": [
+          "Canjes"
+        ],
+        "operationId": "canjearEnMostrador",
+        "summary": "Entregar una recompensa desde administración",
+        "description": "Solo administrador. Confirma el canje y descuenta puntos en una única transacción. Valida cliente, sucursal, recompensa y saldo vigente, y publica avisos después del commit. La referencia es única por cliente: un reintento idéntico devuelve 200 sin repetir el descuento; otros datos con la misma referencia devuelven 400. Requiere la migración de canjes_mostrador.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador entero positivo del recurso.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CanjeMostradorSolicitud"
+              },
+              "example": {
+                "solicitud_id": "20000000-0000-4000-8000-000000000001",
+                "recompensa_id": 1,
+                "sucursal_id": 1,
+                "puntos_esperados": 4
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Canje confirmado y puntos descontados una vez.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Canje"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Resultado de un reintento idéntico; no se vuelve a descontar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Canje"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1707,7 +1844,7 @@
           },
           "correo": {
             "type": "string",
-            "format": "email"
+            "description": "Dirección de correo de cuenta web, o cadena vacía para un cliente presencial sin correo de contacto."
           },
           "telefono": {
             "type": "string"
@@ -2169,17 +2306,23 @@
       },
       "MisCanjesRespuesta": {
         "type": "object",
-        "required": ["canjes"],
+        "required": [
+          "canjes"
+        ],
         "properties": {
           "canjes": {
             "type": "array",
             "maxItems": 50,
             "items": {
               "allOf": [
-                { "$ref": "#/components/schemas/Canje" },
+                {
+                  "$ref": "#/components/schemas/Canje"
+                },
                 {
                   "type": "object",
-                  "required": ["recompensa_nombre"],
+                  "required": [
+                    "recompensa_nombre"
+                  ],
                   "properties": {
                     "recompensa_nombre": {
                       "type": "string",
@@ -2218,6 +2361,62 @@
         "required": [
           "sucursales"
         ]
+      },
+      "ClientePresencialSolicitud": {
+        "type": "object",
+        "required": [
+          "solicitud_id",
+          "nombre"
+        ],
+        "properties": {
+          "solicitud_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "UUID en minúsculas generado una vez por operación. Reutilizarlo al reintentar."
+          },
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "telefono": {
+            "type": "string",
+            "maxLength": 25,
+            "pattern": "^[+0-9 ()-]{0,25}$",
+            "description": "Opcional, para identificar al cliente al atenderlo; no autoriza publicidad."
+          }
+        }
+      },
+      "CanjeMostradorSolicitud": {
+        "type": "object",
+        "required": [
+          "solicitud_id",
+          "recompensa_id",
+          "sucursal_id",
+          "puntos_esperados"
+        ],
+        "properties": {
+          "solicitud_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "UUID en minúsculas generado una vez por operación. Reutilizarlo al reintentar."
+          },
+          "recompensa_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sucursal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "puntos_esperados": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Costo mostrado antes de confirmar; el servidor lo contrasta con el catálogo vigente."
+          }
+        }
       }
     },
     "responses": {
