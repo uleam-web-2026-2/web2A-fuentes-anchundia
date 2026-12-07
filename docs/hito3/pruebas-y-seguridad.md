@@ -34,7 +34,7 @@ Gitleaks conserva excepciones limitadas para checksums públicos de go.sum y el 
 
 Los comandos y variables de las bases exclusivas están en [README_HITO3](../../README_HITO3.md). Ejecutar go test, go vet y govulncheck dentro de cada módulo: la raíz no incluye automáticamente los otros dos. Las pruebas PostgreSQL se omiten sin sus variables y no deben declararse verificadas en ese caso.
 
-El workflow está preparado, pero falta una ejecución real de GitHub Actions sobre el repositorio de la organización. También faltan HTTPS/WSS públicos, Claude en lenguaje natural, claves IA reales y analítica activa. Las capturas técnicas no son consentimientos, SUS, personas del público ni conversiones reales.
+La revisión del 5 de diciembre encontró ejecuciones correctas de CI y Verificación Hito 3 para `hito3/64fae86`, y de Verificación Hito 3 para `despliegue/3847687`. Ese resultado no certifica `main`. Las lecturas públicas comprobaron HTTPS y rechazo de peticiones sin sesión; el recorrido autenticado con WSS público y Claude sigue pendiente. La presencia de la etiqueta de analítica no acredita estadísticas de campaña. Las capturas técnicas no son consentimientos, SUS, personas del público ni conversiones reales.
 
 ## Revalidación del 4 de diciembre
 
@@ -47,3 +47,11 @@ Con bases PostgreSQL descartables comprobamos el arranque con datos sintéticos 
 - [Panel del administrador](capturas/administracion.png). El historial mostró los pagos aprobado y rechazado. También se probó el alta de una venta y la confirmación de un canje.
 
 Se validó el contrato local y la versión generada para publicación con un dominio de ensayo. El HTML abrió en el navegador con su visor Redoc. Se comprobó la negativa a publicar archivos ajenos al sitio estático.
+
+## Revalidación del 5 de diciembre
+
+La auditoría posterior de `64fae86` ejecutó 116 pruebas de nivel superior de la API con PostgreSQL real, sin fallos ni omisiones, y cuatro de Pagos. Los resultados iniciales de 111 casos corresponden al corte anterior y se conservan arriba como historial. También se verificaron compilación, `go vet`, contrato OpenAPI y ausencia de hallazgos de Gitleaks. Los registros completos de esa revisión se conservaron fuera de Git en `LealCafe_Auditoria_2026-12-05`.
+
+El [ensayo reproducible MCP/WebSocket](ensayo-mcp-local.md), sobre el mismo código de aplicación de `despliegue/3847687`, pasó nueve comprobaciones con cuentas ficticias: autorización, aislamiento, confirmación única y aviso al dueño en 19 ms. El [informe sanitizado](evidencias-tecnicas/mcp-websocket-local.json) está versionado. También se verificaron la sintaxis del script y seis casos de uso y validación de argumentos. Este último cambio añade documentación y un script; no modifica los servicios de negocio.
+
+Se mantienen pendientes las estadísticas de campaña y la configuración/pruebas de Render, a cargo del compañero. También necesitan evidencia propia las cinco personas con SUS, las tres mejoras derivadas de sus dificultades, la conversación real con Claude y el cambio del cliente cuando se anuncie. No se atribuyen esos resultados a las pruebas técnicas locales.

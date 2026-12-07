@@ -1,0 +1,67 @@
+{
+  "entorno": "Local con cuentas ficticias; no Claude ni producción ni pruebas humanas",
+  "api": "http://localhost:18880",
+  "resultados": [
+    {
+      "hora": "2026-12-06T03:41:07.957Z",
+      "prueba": "Canje local preparado",
+      "resultado": "PASS",
+      "detalle": {
+        "canje": 4,
+        "saldo_inicial": 99920
+      }
+    },
+    {
+      "hora": "2026-12-06T03:41:07.964Z",
+      "prueba": "MCP sin sesión devuelve 401",
+      "resultado": "PASS"
+    },
+    {
+      "hora": "2026-12-06T03:41:08.038Z",
+      "prueba": "Inicialización y cinco herramientas MCP",
+      "resultado": "PASS",
+      "detalle": [
+        "cambiar_estado_canje",
+        "consultar_puntos",
+        "listar_recompensas",
+        "solicitar_canje",
+        "ver_canje"
+      ]
+    },
+    {
+      "hora": "2026-12-06T03:41:08.054Z",
+      "prueba": "Consulta MCP de puntos propios",
+      "resultado": "PASS"
+    },
+    {
+      "hora": "2026-12-06T03:41:08.082Z",
+      "prueba": "Cliente no confirma: 403 sin cambio de estado",
+      "resultado": "PASS"
+    },
+    {
+      "hora": "2026-12-06T03:41:08.099Z",
+      "prueba": "Otro cliente no puede consultar el canje",
+      "resultado": "PASS"
+    },
+    {
+      "hora": "2026-12-06T03:41:08.214Z",
+      "prueba": "Administrador confirma y el dueño recibe WebSocket",
+      "resultado": "PASS",
+      "detalle": {
+        "canje": 4,
+        "latencia_ms": 19,
+        "saldo_final": 99880
+      }
+    },
+    {
+      "hora": "2026-12-06T03:41:08.253Z",
+      "prueba": "Repetir confirmación no descuenta puntos otra vez",
+      "resultado": "PASS"
+    },
+    {
+      "hora": "2026-12-06T03:41:13.136Z",
+      "prueba": "Segundo cliente conectado sin aviso ajeno durante cinco segundos",
+      "resultado": "PASS"
+    }
+  ]
+}

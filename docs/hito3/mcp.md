@@ -8,6 +8,8 @@ Herramientas y argumentos: parte 7 de la hoja. solicitar_canje y cambiar_estado_
 
 ## Inspector
 
+Antes de probar la publicación, se puede ejecutar el [ensayo local MCP/WebSocket](ensayo-mcp-local.md). Genera un informe sin JWT y verifica permisos, confirmación única y aislamiento de avisos con cuentas ficticias.
+
 Con Node 20 o posterior y un token **nuevo** obtenido de /login, configurar las variables solo en el entorno privado:
 
 ```powershell
@@ -19,7 +21,7 @@ MCP_URL es la URL real /mcp, sin token. No pegar el JWT en este documento, captu
 
 ## Asistente de lenguaje natural
 
-La guía indica Claude → Customize → Connectors → Add custom connector, con la URL real y el token de la persona (si no admite cabeceras, ?token= y No sign-in). El token vence: renovarlo según la sesión configurada. Si el conector no conserva el token en cada petición, comprobarlo con Inspector y registrar el fallo sin mostrar credenciales, como advierte la guía.
+En Claude Desktop se revisó la ruta Plugins → Añadir → Añadir conector personalizado. La interfaz consultada permite API key enviada como Authorization: Bearer: introducir allí un JWT nuevo de LealCafé. Los nombres de los menús pueden cambiar. Las claves de Gemini y Groq corresponden al backend y no autentican este conector. No se completó el alta del conector ni una conversación con Claude. El token vence: renovarlo según la sesión configurada. Si el conector no conserva el token en cada petición, comprobarlo con Inspector y registrar el fallo sin mostrar credenciales, como advierte la guía. Preferir cabecera a poner el token en la URL.
 
 Ensayo de escritura: abrir el cliente dueño de un canje solicitado y, desde el asistente con un token de administrador, solicitar «confirma el canje <id>». El servicio confirma su estado una vez y el mismo hub envía el aviso al cliente. Una persona con rol cliente no puede hacer esa confirmación por MCP. No usar números inventados de canjes como si ya existieran.
 
