@@ -738,6 +738,7 @@ async function solicitarCanje(evento) {
   try {
     const canje = await pedir("/canjes", { metodo: "POST", cuerpo: { recompensa_id: recompensaId, sucursal_id: sucursalId }, cuenta });
     mensaje("#canje-mensaje", `Canje #${canje.id} solicitado.`);
+    $("#filtro-mis-canjes").value = "";
     cuenta.canjeConsultado = canje.id;
     mostrarCanje(canje, cuenta);
     mostrarVistaCliente("#seguimiento-canje");
@@ -1005,6 +1006,7 @@ async function cargarCatalogoMostrador(cuenta) {
   const perfil = cuenta?.perfilMostrador;
   if (!perfil || perfil.cargandoRecompensas) return;
   const selector = $("#form-canje-mostrador").elements.recompensa_id;
+  const seleccionPrevia = selector.value;
   perfil.cargandoRecompensas = true;
   selector.replaceChildren(new Option("Cargando recompensas…", ""));
   mostrarResumenMostrador(cuenta);
@@ -1020,6 +1022,8 @@ async function cargarCatalogoMostrador(cuenta) {
       opcion.disabled = faltantes > 0;
       return opcion;
     }));
+    const anterior = perfil.recompensas.get(Number(seleccionPrevia));
+    if (anterior && anterior.puntos_necesarios <= perfil.saldo) selector.value = seleccionPrevia;
   } catch {
     if (sesion === cuenta && cuenta.perfilMostrador === perfil) {
       selector.replaceChildren(new Option("Cierra y vuelve a abrir para cargar las recompensas", ""));
@@ -1040,7 +1044,7 @@ function mostrarResumenMostrador(cuenta) {
   const recompensa = perfil.recompensas.get(Number(formulario.elements.recompensa_id.value));
   const sucursal = Number(formulario.elements.sucursal_id.value);
   const disponible = Number.isInteger(perfil.saldo) && recompensa && recompensa.puntos_necesarios <= perfil.saldo;
-  $("#campos-canje-mostrador").disabled = cuenta.entregandoCanje || Boolean(pendiente);
+  $("#campos-canje-mostrador").disabled = Boolean(cuenta.entregandoCanje || pendiente || perfil.cargandoRecompensas);
   boton.disabled = Boolean(cuenta.entregandoCanje) || (!pendiente && (perfil.cargandoRecompensas || !disponible || !sucursal));
   boton.textContent = cuenta.entregandoCanje ? "Confirmando…" : pendiente ? "Reintentar el mismo canje" : "Confirmar canje";
   if (pendiente) {

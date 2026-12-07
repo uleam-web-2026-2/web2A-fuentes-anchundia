@@ -38,7 +38,7 @@ const server = http.createServer((req, res) => {
         case '/salud': body = { estado: 'ok' }; break;
         case '/login': body = { token: 'sesion-ficticia-local', rol: 'administrador', expira_en: 3600 }; break;
         case '/sucursales': body = { sucursales: [{ id: 1, nombre: 'Centro' }] }; break;
-        case '/recompensas': body = { recompensas: [reward] }; break;
+        case '/recompensas': await new Promise(done => setTimeout(done, 120)); body = { recompensas: [reward] }; break;
         case '/canjes': body = { canjes: redeemed ? [redemption] : [] }; break;
         case '/clientes/presenciales':
           registrations.push(route.request().postDataJSON());

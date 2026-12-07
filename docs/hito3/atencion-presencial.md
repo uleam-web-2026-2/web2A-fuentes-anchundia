@@ -8,7 +8,7 @@
 4. En **Clientes**, consulta su número y abre **Canjear en mostrador**. Elige recompensa y sucursal. Revisa el costo y el saldo que quedaría, y confirma cuando se entregue la recompensa. El administrador puede hacerlo también para un cliente que sí tenga cuenta web.
 5. Si se pierde la respuesta, pulsa **Reintentar el mismo registro/canje**. Durante esa sesión se conserva el identificador original para recuperar la misma operación. No abras otra operación para resolver una respuesta incierta. Al cerrar la pestaña se pierde ese intento en memoria: consulta el perfil y los canjes administrativos antes de repetir una entrega.
 
-El filtro de **Mis canjes** conserva Todos, Solicitados, Confirmados y Cancelados. Se mantiene al actualizar o recibir avisos; oculta el detalle de un canje que deja de coincidir con el filtro. Solo muestra los últimos 50 canjes que devuelve el historial existente.
+El filtro de **Mis canjes** conserva Todos, Solicitados, Confirmados y Cancelados. Se mantiene al actualizar o recibir avisos; al solicitar una recompensa vuelve a Todos para mostrar el canje nuevo y oculta el detalle de un canje que deja de coincidir con el filtro. Solo muestra los últimos 50 canjes que devuelve el historial existente.
 
 ## Contrato y decisiones
 
@@ -59,7 +59,7 @@ node scripts/verificar-mostrador-web.cjs
 node scripts/verificar-mis-canjes-web.cjs
 ```
 
-Son 8 comprobaciones de mostrador y 11 del filtro. GitHub Actions ejecuta ambas suites; no equivale a una prueba de usabilidad con personas ni a verificar el despliegue público.
+Son 8 comprobaciones de mostrador y 12 del filtro. GitHub Actions ejecuta ambas suites; no equivale a una prueba de usabilidad con personas ni a verificar el despliegue público.
 
 ## Para la defensa
 

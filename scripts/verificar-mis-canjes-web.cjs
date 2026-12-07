@@ -44,6 +44,7 @@ const server = http.createServer((req, res) => {
         case '/compras/cupon-bienvenida': body = { estado: 'disponible' }; break;
         case '/clientes/1/puntos': body = { saldo: 80, movimientos: [] }; break;
         case '/recompensas': body = { recompensas: [{ id: 1, nombre: 'Café de cortesía', puntos_necesarios: 40, activa: true }] }; break;
+        case '/canjes': body = fixture(55, 'solicitado'); rows.unshift(body); status = 201; break;
         case '/mis-canjes':
           reads++;
           body = failure ? { error: 'Fallo de ensayo' } : { canjes: rows.map(row => ({ ...row })) };
@@ -125,6 +126,15 @@ const server = http.createServer((req, res) => {
     assert.equal(await filter.inputValue(), '');
     assert.equal(await count(), 1);
     note('Carga bloquea selector; salir y entrar restablece Todos sin reutilizar datos');
+    await filter.selectOption('confirmado');
+    await page.locator('a[data-vista-cliente="recompensas"]').click();
+    await page.locator('#form-canje [name=sucursal_id]').selectOption('1');
+    await page.getByRole('button', { name: 'Solicitar canje de Café de cortesía', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#mis-canjes').textContent.includes('Canje #55'));
+    await ready();
+    assert.equal(await filter.inputValue(), '');
+    assert.ok(await page.locator('#canje-propio').isVisible());
+    note('Solicitar una recompensa restablece Todos y muestra el canje recién creado');
     await page.setViewportSize({ width: 390, height: 844 });
     await filter.scrollIntoViewIfNeeded();
     assert.ok(await filter.isVisible());
