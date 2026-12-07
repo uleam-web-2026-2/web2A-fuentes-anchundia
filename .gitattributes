@@ -1,0 +1,2 @@
+# Los PDF de evidencia conservan sus bytes y no se comparan como texto.
+*.pdf binary

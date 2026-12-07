@@ -29,7 +29,7 @@ Las [pruebas y seguridad](pruebas-y-seguridad.md) contienen cifras, herramientas
 
 La API, Pagos, MCP y el cliente web están publicados. Las comprobaciones de la compra con cupón, WebSocket, GraphQL y acceso figuran en el [registro de despliegue](../despliegue.md#5-comprobaciones-desde-fuera).
 
-El [reporte de Cloudflare del 5 al 6 de diciembre de 2026](red_social/cloudflare-reporte-corte.pdf) muestra **12 visitas**, de las cuales **4 tenían a Facebook como referente**. La [evidencia de la campaña](red_social/evidencias.md) reúne esas cifras, los 2 clics del post y los conteos de la base con los límites de cada medición.
+El [corte anterior del dominio LealCafé](red_social/cloudflare-reporte-corte.pdf) muestra **12 visitas**, de las cuales **4 tenían a Facebook como referente**. La [actualización aportada el 6 de diciembre](red_social/evidencias.md#actualización-recibida-el-6-de-diciembre-de-2026) contiene **39 visualizaciones, 6 espectadores y 3 clics generales** de Facebook, y **25 visitas y 25 vistas de página** de Cloudflare en «todos los sitios». Los clics en el enlace y el referente Facebook no aparecen desglosados en las evidencias nuevas. No se realizó una consulta nueva de la base propia; se conserva el corte anterior por separado.
 
 ## Lo que falta para entregar al ingeniero
 
@@ -37,7 +37,7 @@ El [reporte de Cloudflare del 5 al 6 de diciembre de 2026](red_social/cloudflare
 2. Confirmar las pantallas publicadas de ambos roles y preparar las cuentas de demostración para el verificador.
 3. Configurar las claves de Gemini y Groq en Render y probar ambos proveedores, el manejo de fallos y la cuota. Demostrar una acción MCP desde un asistente en lenguaje natural con aviso visible.
 4. Las [cinco respuestas SUS](pruebas/sus.md) promedian 64/100. Los [resultados](pruebas/resultados.md) documentan que las cinco personas eran ajenas al curso. El equipo no dispone de los tiempos ni de un registro del consentimiento de esas sesiones. Las tres mejoras, su commit y sus capturas se detallan en el [registro de problemas](pruebas/problemas.md).
-5. En la [medición de la campaña de Facebook](red_social/evidencias.md) queda por confirmar la hora exacta de la publicación para igualar los tres intervalos.
+5. En la [medición de la campaña de Facebook](red_social/evidencias.md) quedan por confirmar la hora exacta de la publicación, los clics en el enlace actualizados, el filtro de LealCafé y sus referentes en Cloudflare y una consulta nueva de la base, todos con el mismo intervalo hasta el cierre.
 6. Cuando se publique el pedido real anunciado para el 6 de diciembre a las 08:00, escribir y subir primero la predicción; después implementar en cambio-del-cliente y abrir el PR requerido para el 7 a las 23:59. No se adelantó un pedido todavía desconocido.
 
 ## Para correr y defender

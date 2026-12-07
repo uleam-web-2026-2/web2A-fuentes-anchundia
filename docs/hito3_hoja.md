@@ -206,11 +206,26 @@ La campaña ya tiene una [publicación pública en Facebook](https://www.faceboo
 
 Se persiste el primer origen reconocido en el navegador sin guardar JWT. La tabla eventos_conversion guarda origen, llegada_en, registro_en y operacion_en. La asociación usa el cliente del token y la fecha/origen del registro. Solo un cambio a pagada con BIENVENIDA10 registra conversión; los rechazos no cuentan, y se conserva la primera conversión por cliente.
 
-| Desde la publicación hasta el cierre | Base propia | Analítica externa | Red social |
+| Corte anterior conservado; no es el cierre final | Base propia | Analítica externa | Red social |
 | --- | --- | --- | --- |
 | Llegadas y visitas | 1 llegada atribuida a Facebook | 4 visitas con referente Facebook de 12 totales | 2 clics en el enlace |
 | Registros | 0 | — | — |
 | Usuarios que completaron con cupón | 0 | — | — |
+
+### Actualización de estadísticas del 6 de diciembre
+
+La [evidencia nueva y su comparación con el corte anterior](hito3/red_social/evidencias.md#actualización-recibida-el-6-de-diciembre-de-2026) registra estos valores:
+
+| Indicador | Cloudflare | Facebook |
+| --- | --- | --- |
+| Visitas | 25, agregado «todos los sitios» | — |
+| Vistas de página | 25, agregado «todos los sitios» | — |
+| Visualizaciones de la publicación | — | 39, antes 29 |
+| Espectadores de la publicación | — | 6, sin variación |
+| Clics generales | — | 3, antes 2 |
+| Referente Facebook y clics en el enlace actuales | No aparecen en el PDF nuevo | No se identifican en la captura nueva |
+
+El PDF de Cloudflare muestra el periodo 5–6 de diciembre, pero no el dominio ni los referentes. No se atribuyen sus 25 visitas a Facebook ni se mezclan con los conteos internos anteriores. No hay una consulta nueva de la base propia. Falta obtener el mismo intervalo y el desglose correspondiente antes de declarar cerrado el embudo.
 
 La consulta de conteo excluye el origen `prueba`, incluida la compra simulada verificada en Render. Los ensayos locales se hicieron en bases separadas. El equipo y el curso no cuentan como usuarios reales. Las capturas y fechas de campaña van en docs/hito3/red_social/. Se registraron las [cinco respuestas SUS](hito3/pruebas/sus.md) y los [resultados comunicados por el equipo](hito3/pruebas/resultados.md). Las mejoras derivadas de los comentarios se detallan en el [registro de problemas](hito3/pruebas/problemas.md).
 

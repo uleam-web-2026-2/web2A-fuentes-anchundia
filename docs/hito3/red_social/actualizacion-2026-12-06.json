@@ -1,0 +1,36 @@
+{
+  "fecha_incorporacion_ecuador": "2026-12-06",
+  "origen": "Archivos proporcionados por el usuario; no se consultaron los paneles en vivo.",
+  "archivos": [
+    {
+      "archivo": "cloudflare-reporte-actualizacion-2026-12-06.pdf",
+      "sha256": "7289eebb543e6a213ab2bcd0604bd03a79be8c8f506751f33a15bf71e3d7e1aa"
+    },
+    {
+      "archivo": "facebook-metricas-actualizacion-2026-12-06.png",
+      "sha256": "a1173ac62e49c38c70d5371b89550c04d6dbd8fab408939ff79cf2d0c0bbbe98"
+    }
+  ],
+  "facebook": {
+    "visualizaciones": 39,
+    "espectadores": 6,
+    "clics_generales": 3,
+    "reacciones": 2,
+    "comentarios": 0,
+    "compartidos": 0,
+    "clics_enlace_actuales": null
+  },
+  "cloudflare": {
+    "periodo_visible": [
+      "2026-12-05",
+      "2026-12-06"
+    ],
+    "alcance_visible": "Todos los sitios de la cuenta",
+    "visitas": 25,
+    "vistas_pagina": 25,
+    "visitas_facebook_actuales": null,
+    "creacion_pdf_utc": "2026-12-07T00:05:34Z",
+    "creacion_pdf_ecuador": "2026-12-06T19:05:34-05:00"
+  },
+  "base_propia": "Sin consulta nueva. Se conserva por separado el CSV del corte anterior."
+}
